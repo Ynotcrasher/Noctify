@@ -1,0 +1,10 @@
+:root { --noct-accent: #b48af0; }
+.Root__main-view { background: radial-gradient(ellipse at 75% 0%, #30203f 0%, #100d16 65%) !important; }
+.main-view-container, .main-home-homeHeader { background: transparent !important; }
+.Root__now-playing-bar { background: #171020 !important; border-top: 1px solid #39284c; }
+.main-card-card { border-radius: 14px !important; transition: background-color .18s ease, box-shadow .18s ease; }
+.main-card-card:hover { box-shadow: 0 4px 16px #08060c80; }
+.main-trackList-trackListRow { border-radius: 8px; }
+.main-trackList-trackListRow:hover { background-color: #30203f !important; }
+button:focus-visible { outline: 2px solid var(--noct-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .main-card-card { transition: none !important; } }
