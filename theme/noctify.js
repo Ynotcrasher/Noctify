@@ -164,7 +164,7 @@
     priorFocus=document.activeElement;
     overlay=el("div");overlay.id="noctify-overlay";overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
     const panel=el("section","nf-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","nf-title");
-    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV11"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
+    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV11.1"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
     for(const [index,label] of labels.entries()){
       const row=el("label","nf-row"), group=el("div","nf-modes"),picker=el("input"),hex=el("input");
       picker.type="color";picker.dataset.color=String(index);picker.setAttribute("aria-label",label);
