@@ -13,8 +13,7 @@ html[data-noctify-theme] .Root__main-view {
   background-size: cover !important; background-position:center !important;
 }
 html[data-noctify-theme] .main-view-container,
-html[data-noctify-theme] .main-view-container__scroll-node,
-html[data-noctify-theme] .main-home-homeHeader { background-color: transparent !important; }
+html[data-noctify-theme] .main-view-container__scroll-node { background-color: transparent !important; }
 html[data-noctify-theme] .Root__nav-bar,
 html[data-noctify-theme] .Root__right-sidebar,
 html[data-noctify-theme] .main-yourLibraryX-libraryContainer,
@@ -73,11 +72,6 @@ html[data-noctify-glass="true"] .Root__now-playing-bar {
   background:var(--nf-glass-chrome) !important;
   border-color:rgb(255 255 255 / .12) !important;
 }
-html[data-noctify-glass="true"] .main-entityHeader-backgroundColor,
-html[data-noctify-glass="true"] .main-entityHeader-overlay,
-html[data-noctify-glass="true"] .main-actionBarBackground-background,
-html[data-noctify-glass="true"] .main-home-homeHeader,
-html[data-noctify-glass="true"] .main-home-filterChipsSection,
 html[data-noctify-glass="true"] .lyrics-lyrics-background,
 html[data-noctify-glass="true"] .lyrics-lyrics-container,
 html[data-noctify-glass="true"] .lyrics-lyricsContent-container,
@@ -123,17 +117,13 @@ html[data-noctify-glass="false"] .Root__main-view {background:var(--nf-center-so
 html[data-noctify-glass="false"] .Root__right-sidebar {background:var(--nf-right-solid,var(--noct-side))!important;}
 html[data-noctify-glass="true"] :is(.Root__left-sidebar,#Desktop_LeftSidebar_Id,.Root__nav-bar) :is(.main-yourLibraryX-libraryContainer,.main-yourLibraryX-entryPoints,.main-yourLibraryX-library,.main-yourLibraryX-libraryRootlist,.main-yourLibraryX-libraryIsCollapsed) ,
 html[data-noctify-glass="true"] .Root__right-sidebar :is(.main-nowPlayingView-nowPlayingWidgets,.main-nowPlayingView-nowPlayingWidget,.main-nowPlayingView-section,.main-nowPlayingView-coverArtContainer,.main-nowPlayingView-contextItemInfo,.main-buddyFeed-buddyFeed),
-html[data-noctify-glass="true"] .Root__main-view :is(main,.main-view-container,.main-view-container__scroll-node,.main-view-container__scroll-node-child,.playlist-playlist-playlistContent,.main-trackList-trackList,.main-trackList-trackListHeader,.main-entityHeader-container,.main-entityHeader-background,.main-entityHeader-backgroundColor,.main-entityHeader-overlay,.main-actionBar-ActionBar,.main-actionBarBackground-background,.artist-artistOverview-artistOverviewContent,.main-home-homeHeader,.main-home-filterChipsContainer) {
+html[data-noctify-glass="true"] .Root__main-view :is(main,.main-view-container,.main-view-container__scroll-node,.main-view-container__scroll-node-child,.playlist-playlist-playlistContent,.main-trackList-trackList,.main-trackList-trackListHeader,.main-entityHeader-container,.main-actionBar-ActionBar,.artist-artistOverview-artistOverviewContent) {
   background:transparent!important;
   background-image:none!important;
 }
-html[data-noctify-glass="true"] .Root__main-view :is(.main-trackList-trackListHeader,.main-actionBar-ActionBar) {
+html[data-noctify-glass="true"] .Root__main-view :is(.main-trackList-trackListHeader) {
   --background-base:transparent!important;
   --bgColor:transparent!important;
-}
-html[data-noctify-glass="true"] .Root__main-view :is(.main-entityHeader-background,.main-entityHeader-overlay,.main-actionBarBackground-background,.main-home-homeHeader)::before,
-html[data-noctify-glass="true"] .Root__main-view :is(.main-entityHeader-background,.main-entityHeader-overlay,.main-actionBarBackground-background,.main-home-homeHeader)::after {
-  background:transparent!important;
 }
 html[data-noctify-glass="true"][data-noctify-lyrics="true"] .Root__main-view {
   background:var(--nf-lyrics)!important;
@@ -270,4 +260,30 @@ html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view [data-nf-
 html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view [data-nf-cinema-shell]::before,
 html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view [data-nf-cinema-shell]::after {
   background:transparent!important;transition:none!important;
+}
+
+/* DEV12 — optional native album/playlist color washes, independent of glass. */
+html[data-nf-native-gradient="false"] .Root__main-view :is(.main-entityHeader-background,.main-entityHeader-backgroundColor,.main-entityHeader-overlay,.main-entityHeader-gradient,.main-entityHeader-mermaidGradientOverlay,.main-entityHeader-wavesBackground,.main-actionBarBackground-background,.playlist-playlist-actionBarBackground-background,.main-home-homeHeader,.main-home-filterChipsSection,.main-home-filterChipsContainer) {
+  background:transparent!important;
+  background-image:none!important;
+  --bgColor:transparent!important;
+  --background-color:transparent!important;
+}
+html[data-nf-native-gradient="false"] .Root__main-view :is(.main-entityHeader-background,.main-entityHeader-backgroundColor,.main-entityHeader-overlay,.main-entityHeader-gradient,.main-entityHeader-mermaidGradientOverlay,.main-entityHeader-wavesBackground,.main-actionBarBackground-background,.playlist-playlist-actionBarBackground-background,.main-home-homeHeader,.main-home-filterChipsSection)::before,
+html[data-nf-native-gradient="false"] .Root__main-view :is(.main-entityHeader-background,.main-entityHeader-backgroundColor,.main-entityHeader-overlay,.main-entityHeader-gradient,.main-entityHeader-mermaidGradientOverlay,.main-entityHeader-wavesBackground,.main-actionBarBackground-background,.playlist-playlist-actionBarBackground-background,.main-home-homeHeader,.main-home-filterChipsSection)::after {
+  background:transparent!important;
+}
+/* New Spotify builds can use an unnamed color wash before the home section. */
+html[data-nf-native-gradient="false"] .Root__main-view div[style*="background-color"]:has(+ section[data-testid="home-page"]),
+html[data-nf-native-gradient="false"] .Root__main-view :is(.main-actionBar-ActionBar,.main-entityHeader-container) > div[style*="linear-gradient"] {
+  background:transparent!important;
+}
+html[data-nf-native-scroll="false"] :is(.main-topBar-background,.main-topBar-mixingBackground,.main-topBar-overlay) {
+  background:transparent!important;
+  background-image:none!important;
+  backdrop-filter:none!important;
+}
+html[data-nf-native-scroll="false"] :is(.main-topBar-background,.main-topBar-mixingBackground,.main-topBar-overlay)::before,
+html[data-nf-native-scroll="false"] :is(.main-topBar-background,.main-topBar-mixingBackground,.main-topBar-overlay)::after {
+  background:transparent!important;
 }
