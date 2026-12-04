@@ -3,7 +3,7 @@ import("embed";"os";"os/exec";"path/filepath";"fmt";"syscall";"unsafe";"strings"
 //go:embed theme/*
 var assets embed.FS
 var user32=syscall.NewLazyDLL("user32.dll");var msg=user32.NewProc("MessageBoxW")
-func dialog(s string, flags uintptr) uintptr {a,_:=syscall.UTF16PtrFromString(s);b,_:=syscall.UTF16PtrFromString("Noctify DEV05");r,_,_:=msg.Call(0,uintptr(unsafe.Pointer(a)),uintptr(unsafe.Pointer(b)),flags);return r}
+func dialog(s string, flags uintptr) uintptr {a,_:=syscall.UTF16PtrFromString(s);b,_:=syscall.UTF16PtrFromString("Noctify DEV06");r,_,_:=msg.Call(0,uintptr(unsafe.Pointer(a)),uintptr(unsafe.Pointer(b)),flags);return r}
 var ansi = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`)
 func run(name string,args ...string) error {c:=exec.Command(name,args...);c.SysProcAttr=&syscall.SysProcAttr{HideWindow:true};b,e:=c.CombinedOutput();if e!=nil{return fmt.Errorf("%s: %v\n%s",name,e,ansi.ReplaceAllString(string(b),""))};return nil}
 func main(){handled,e:=ensureNormalUser();if e!=nil{dialog(e.Error(),16);return};if handled{return};if e:=work();e!=nil{dialog(e.Error(),16)}}
