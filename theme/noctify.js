@@ -165,7 +165,7 @@
     priorFocus=document.activeElement;
     overlay=el("div");overlay.id="noctify-overlay";overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
     const panel=el("section","nf-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","nf-title");
-    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV13"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
+    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / 1.0.0"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
     for(const [index,label] of labels.entries()){
       const row=el("label","nf-row"), group=el("div","nf-modes"),picker=el("input"),hex=el("input");
       picker.type="color";picker.dataset.color=String(index);picker.setAttribute("aria-label",label);
@@ -245,7 +245,7 @@
     cinemaReports.push({reason,at:new Date().toISOString(),wallpaper:!!(state.custom&&wallpaper),glass:state.glass,lyricsOpacity:state.lyricsOpacity,dim:state.dim,layers});if(cinemaReports.length>8)cinemaReports.shift();
   }
   function exportCinema(){
-    cinemaSnapshot('manual');const blob=new Blob([JSON.stringify({version:'DEV13',snapshots:cinemaReports},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='Noctify-Cinema-Diagnostics.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    cinemaSnapshot('manual');const blob=new Blob([JSON.stringify({version:'1.0.0',snapshots:cinemaReports},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='Noctify-Cinema-Diagnostics.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function scanCinema(reason){
     cinemaFrame=0;if(!cinema?.isConnected||!state.glass)return;

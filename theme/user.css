@@ -32,7 +32,7 @@ button:focus-visible { outline:2px solid var(--noct-accent); outline-offset:2px;
 @media (prefers-reduced-motion: reduce) { .main-card-card { transition:none !important; } }
 
 
-/* DEV10: one background, no per-panel backdrop filters. */
+/* one background, no per-panel backdrop filters. */
 html[data-noctify-theme] body { background:var(--noct-bg) !important; isolation:isolate; }
 #noctify-wall-layer {
   position:fixed; inset:0; pointer-events:none; z-index:-1;
@@ -99,7 +99,7 @@ html[data-noctify-hidden="true"] .main-card-card {transition:none!important;box-
 #noctify-overlay input[type="color"] {width:36px;height:30px;border:1px solid var(--noct-grad);border-radius:6px;background:var(--noct-panel);padding:2px;cursor:pointer;}
 #noctify-overlay output { min-width:45px;align-self:center;text-align:right;font-variant-numeric:tabular-nums; }
 
-/* DEV11: independent surfaces; keep underlying artwork visible.
+/* independent surfaces; keep underlying artwork visible.
    Only structural wrappers are transparent, not controls or artwork. */
 html[data-noctify-glass="true"] :is(.Root__main-view,.Root__left-sidebar,.Root__right-sidebar,#Desktop_LeftSidebar_Id,.Root__nav-bar) {
   --background-base:transparent!important;
@@ -148,7 +148,7 @@ html[data-noctify-glass="false"][data-noctify-lyrics="true"] .Root__main-view {
 html[data-noctify-glass="true"] :is(#global-nav-bar,.Root__globalNav,.Root__now-playing-bar) {background:var(--nf-glass-chrome)!important;}
 html[data-noctify-glass="true"] .Root__now-playing-bar :is(.main-nowPlayingBar-container,.main-nowPlayingBar-nowPlayingBar) {background:transparent!important;}
 
-/* DEV11.1: native lyrics preview is a content card, not a structural wrapper.
+/* native lyrics preview is a content card, not a structural wrapper.
    Keep text color tokens valid, even when the surrounding surface is glass. */
 html[data-noctify-theme] [data-testid="lyrics-npv-section"] {
   --lyrics-color-active:var(--noct-fg)!important;
@@ -173,7 +173,7 @@ html[data-noctify-theme] [data-testid="lyrics-npv-section"] :is([style*="backgro
 }
 html[data-noctify-glass="false"] [data-testid="lyrics-npv-section"] {background:var(--noct-card)!important;}
 
-/* DEV11.2: Spotify cinema is a sibling of main-view, not its descendant. */
+/* Spotify cinema is a sibling of main-view, not its descendant. */
 html[data-noctify-theme] .Root__cinema-view {
   --lyrics-color-background:var(--nf-lyrics-solid)!important;
   background:var(--nf-lyrics-solid)!important;
@@ -201,7 +201,7 @@ html[data-noctify-theme] .Root__cinema-view .lyrics-lyricsContent-active {color:
 html[data-noctify-theme] .Root__cinema-view .lyrics-lyricsContent-previous {color:var(--noct-muted)!important;}
 html[data-noctify-theme] .Root__cinema-view .lyrics-lyricsContent-upcoming {color:var(--noct-muted)!important;}
 
-/* DEV11.3: paint wallpaper directly inside the cinema surface. No live blur
+/* paint wallpaper directly inside the cinema surface. No live blur
    or additional background element is required for this screen. */
 html[data-noctify-glass="true"] .Root__cinema-view {
   background-color:var(--nf-lyrics-solid)!important;
@@ -223,7 +223,7 @@ html[data-noctify-glass="true"] .Root__cinema-view :is(.main-lyricsCinema-contai
   background:transparent!important;
 }
 
-/* DEV11.4: clear first-mount shells before the lyrics arrive. The root keeps
+/* clear first-mount shells before the lyrics arrive. The root keeps
    the wallpaper; only structural, large wrappers lose their background. */
 html[data-noctify-glass="true"] .Root__cinema-view > :is(div,section,main,article):not(:is([role="toolbar"],[role="button"],[data-testid="lyrics-npv-section"],.lyrics-lyricsContent-lyric,[data-testid="lyrics-line"])),
 html[data-noctify-glass="true"] .Root__cinema-view [data-nf-cinema-shell],
@@ -240,7 +240,7 @@ html[data-noctify-glass="true"] .main-lyricsCinema-container [data-nf-cinema-she
   background:transparent!important;
 }
 
-/* DEV11.5: first-paint coverage for hashed structural wrappers. Keep text,
+/* first-paint coverage for hashed structural wrappers. Keep text,
    controls, media, and the right-side preview outside the generic rules. */
 html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view {
   background-color:var(--nf-lyrics-solid)!important;
@@ -262,7 +262,7 @@ html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view [data-nf-
   background:transparent!important;transition:none!important;
 }
 
-/* DEV12 — optional native album/playlist color washes, independent of glass. */
+/* optional native album/playlist color washes, independent of glass. */
 html[data-nf-native-gradient="false"] .Root__main-view :is(.main-entityHeader-background,.main-entityHeader-backgroundColor,.main-entityHeader-overlay,.main-entityHeader-gradient,.main-entityHeader-mermaidGradientOverlay,.main-entityHeader-wavesBackground,.main-actionBarBackground-background,.playlist-playlist-actionBarBackground-background,.main-home-homeHeader,.main-home-filterChipsSection,.main-home-filterChipsContainer) {
   background:transparent!important;
   background-image:none!important;

@@ -13,7 +13,7 @@ jobs:
           cache: false
       - run: node --check theme/noctify.js
       - run: node --check theme/mini.js
-      - run: go build -ldflags='-s -w -H=windowsgui' -o Noctify.exe .
+      - run: go build -trimpath -ldflags='-s -w -H=windowsgui' -o Noctify.exe .
       - uses: actions/upload-artifact@v4
         with:
           name: Noctify-Windows-x64
