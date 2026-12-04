@@ -249,3 +249,25 @@ html[data-noctify-glass="true"] .main-lyricsCinema-container [data-nf-cinema-she
 html[data-noctify-glass="true"] .main-lyricsCinema-container [data-nf-cinema-shell]::after {
   background:transparent!important;
 }
+
+/* DEV11.5: first-paint coverage for hashed structural wrappers. Keep text,
+   controls, media, and the right-side preview outside the generic rules. */
+html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view {
+  background-color:var(--nf-lyrics-solid)!important;
+  background-image:linear-gradient(var(--nf-lyrics),var(--nf-lyrics)),linear-gradient(rgb(0 0 0 / var(--nf-dim,.25)),rgb(0 0 0 / var(--nf-dim,.25))),var(--nf-cinema-image,none)!important;
+  background-size:100% 100%,100% 100%,var(--nf-fit,cover)!important;
+  background-position:center!important;background-repeat:no-repeat!important;
+  transition:none!important;
+}
+html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view :is(div,section,main,article):not(:is(button *,[role="button"] *,[role="toolbar"],[role="toolbar"] *,[data-testid="lyrics-npv-section"] *,[data-testid="lyrics-line"],[data-testid="lyrics-line"] *,.lyrics-lyricsContent-lyric,.lyrics-lyricsContent-lyric *,[style*="background-clip"],[style*="text-fill-color"])) {
+  background-color:transparent!important;
+  --lyrics-color-background:transparent!important;
+  --lyrics-background-color:transparent!important;
+}
+html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view [data-nf-cinema-shell] {
+  background:transparent!important;transition:none!important;
+}
+html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view [data-nf-cinema-shell]::before,
+html[data-noctify-glass="true"][data-noctify-theme] .Root__cinema-view [data-nf-cinema-shell]::after {
+  background:transparent!important;transition:none!important;
+}
