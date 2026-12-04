@@ -32,55 +32,75 @@ html[data-noctify-theme] .volume-bar .x-progressBar-fill { background-color: var
 button:focus-visible { outline:2px solid var(--noct-accent); outline-offset:2px; }
 @media (prefers-reduced-motion: reduce) { .main-card-card { transition:none !important; } }
 
-/* DEV09 — one shared wallpaper and translucent major surfaces. */
-html[data-noctify-wallpaper="true"] body {
-  background-image: linear-gradient(rgb(0 0 0 / var(--nf-dim)),rgb(0 0 0 / var(--nf-dim))),var(--nf-wall) !important;
-  background-position:center !important; background-repeat:no-repeat !important;
-  background-size:100% 100%,var(--nf-fit) !important;
-  background-attachment:fixed !important;
+
+/* DEV10: one background, no per-panel backdrop filters. */
+html[data-noctify-theme] body { background:var(--noct-bg) !important; isolation:isolate; }
+#noctify-wall-layer {
+  position:fixed; inset:0; pointer-events:none; z-index:-1;
+  background-position:center; background-repeat:no-repeat; background-size:var(--nf-fit,cover);
+  filter:var(--nf-wall-filter,none); transform:scale(var(--nf-wall-scale,1));
+  background-color:var(--noct-bg);
 }
-html[data-noctify-wallpaper="true"] #main,
-html[data-noctify-wallpaper="true"] .Root,
-html[data-noctify-wallpaper="true"] .Root__top-container {
+#noctify-wall-layer::after {
+  content:"";position:absolute;inset:0;
+  background:rgb(0 0 0 / var(--nf-dim,.25));
+}
+html[data-noctify-has-image="false"] #noctify-wall-layer {
+  background:radial-gradient(ellipse at 15% 5%,var(--noct-grad),transparent 65%),radial-gradient(ellipse at 85% 85%,var(--noct-grad),var(--noct-bg) 75%) !important;
+}
+html[data-noctify-has-image="false"] #noctify-wall-layer::after { background:transparent; }
+html[data-noctify-glass="true"] #main,
+html[data-noctify-glass="true"] .Root,
+html[data-noctify-glass="true"] .Root__top-container,
+html[data-noctify-glass="true"] .main-view-container,
+html[data-noctify-glass="true"] .main-view-container__scroll-node,
+html[data-noctify-glass="true"] .main-view-container__scroll-node-child,
+html[data-noctify-glass="true"] .main-yourLibraryX-libraryContainer,
+html[data-noctify-glass="true"] .main-nowPlayingView-nowPlayingWidget,
+html[data-noctify-glass="true"] .main-nowPlayingBar-container {
   background:transparent !important;
 }
 html[data-noctify-glass="true"] .Root__main-view,
 html[data-noctify-glass="true"] .Root__nav-bar,
-html[data-noctify-glass="true"] .Root__right-sidebar,
-html[data-noctify-glass="true"] .Root__now-playing-bar,
-html[data-noctify-glass="true"] .Root__globalNav {
+html[data-noctify-glass="true"] .Root__right-sidebar {
   background:var(--nf-glass) !important;
-  backdrop-filter:blur(var(--nf-blur)) !important;
-  border:1px solid rgb(255 255 255 / .10);
   border-radius:var(--noct-radius);
 }
-html[data-noctify-glass="true"]:not([data-noctify-wallpaper="true"]) body {
-  background:var(--noct-art),radial-gradient(ellipse at 15% 5%,var(--noct-grad),transparent 65%),radial-gradient(ellipse at 85% 85%,var(--noct-grad),var(--noct-bg) 75%) !important;
-  background-size:cover !important; background-position:center !important; background-repeat:no-repeat !important;
+html[data-noctify-glass="true"] .Root__nav-bar,
+html[data-noctify-glass="true"] .Root__right-sidebar { background:var(--nf-glass-side) !important; }
+html[data-noctify-glass="true"] .Root__globalNav,
+html[data-noctify-glass="true"] .Root__now-playing-bar {
+  background:var(--nf-glass-chrome) !important;
+  border-color:rgb(255 255 255 / .12) !important;
 }
-html[data-noctify-glass="true"] #main,
-html[data-noctify-glass="true"] .Root,
-html[data-noctify-glass="true"] .Root__top-container,
-html[data-noctify-glass="true"] .main-yourLibraryX-libraryContainer,
-html[data-noctify-glass="true"] .main-nowPlayingView-nowPlayingWidget,
-html[data-noctify-glass="true"] .main-nowPlayingBar-container,
-html[data-noctify-glass="true"] .main-view-container,
-html[data-noctify-glass="true"] .main-view-container__scroll-node,
-html[data-noctify-glass="true"] .main-home-homeHeader {
+html[data-noctify-glass="true"] .main-entityHeader-backgroundColor,
+html[data-noctify-glass="true"] .main-entityHeader-overlay,
+html[data-noctify-glass="true"] .main-actionBarBackground-background,
+html[data-noctify-glass="true"] .main-home-homeHeader,
+html[data-noctify-glass="true"] .main-home-filterChipsSection,
+html[data-noctify-glass="true"] .lyrics-lyrics-background,
+html[data-noctify-glass="true"] .lyrics-lyrics-container,
+html[data-noctify-glass="true"] .lyrics-lyricsContent-container,
+html[data-noctify-glass="true"] [class*="lyrics-lyricsBackground"],
+html[data-noctify-glass="true"] [data-testid="lyrics-page"],
+html[data-noctify-glass="true"] [data-testid="lyrics-container"] {
   background:transparent !important;
+  background-image:none !important;
 }
-html[data-noctify-wallpaper="true"][data-noctify-glass="false"] .Root__main-view {
-  background:var(--nf-glass) !important;
-}
+html[data-noctify-glass="true"] .lyrics-lyricsContent-lyric,
+html[data-noctify-glass="true"] .lyrics-lyricsContent-unsynced { --lyrics-color-active:var(--noct-fg); --lyrics-color-inactive:var(--noct-muted); }
 html[data-noctify-glass="true"] .main-card-card,
 html[data-noctify-glass="true"] .main-card-cardContainer {
   background:var(--nf-glass-card) !important;
 }
+html[data-noctify-glass="true"] .main-card-card:hover { background:var(--nf-glass-card) !important; }
 html[data-noctify-glass="true"] #noctify-overlay .nf-panel {
-  background:var(--nf-glass) !important;
-  backdrop-filter:blur(var(--nf-blur));
+  background:var(--noct-bg) !important;
   border-color:rgb(255 255 255 / .18) !important;
 }
+html[data-noctify-mode="eco"] .main-card-card,
+html[data-noctify-hidden="true"] .main-card-card {transition:none!important;box-shadow:none!important;}
 #noctify-overlay input[type="range"] { accent-color:var(--noct-accent); max-width:160px; }
-#noctify-overlay select { background:var(--noct-panel);color:var(--noct-fg);border:1px solid var(--noct-grad);border-radius:8px;padding:6px; }
+#noctify-overlay select,#noctify-overlay input[type="text"] { background:var(--noct-panel);color:var(--noct-fg);border:1px solid var(--noct-grad);border-radius:8px;padding:7px; }
+#noctify-overlay input[type="color"] {width:36px;height:30px;border:1px solid var(--noct-grad);border-radius:6px;background:var(--noct-panel);padding:2px;cursor:pointer;}
 #noctify-overlay output { min-width:45px;align-self:center;text-align:right;font-variant-numeric:tabular-nums; }
