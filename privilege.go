@@ -2,7 +2,7 @@ package main
 import("fmt";"os";"os/exec";"path/filepath";"syscall")
 var isUserAnAdmin=syscall.NewLazyDLL("shell32.dll").NewProc("IsUserAnAdmin")
 func ensureNormalUser()(bool,error){
- admin,_,_:=isUserAnAdmin.Call();if admin==0{return false,nil}
+ admin,_,_:=isUserAnAdmin.Call();if admin==0{return false,nil}; if handled,e:=offerUAC();handled||e!=nil{return handled,e}
  mode:="install";if len(os.Args)>1{mode=os.Args[1]}
  switch mode{case "install","launch","repair","restore":default:return true,fmt.Errorf("Неизвестный режим запуска")}
  if len(os.Args)>2&&os.Args[2]=="--shell-relaunch"{return true,fmt.Errorf("Windows снова запустила Noctify с правами администратора.\n\nВероятно, Проводник также запущен с повышенными правами или отключён UAC.\nNoctify не будет изменять Spotify с такими правами.\n\nВключите UAC, если он отключён, и перезагрузите компьютер. Затем запустите Noctify обычным двойным щелчком.")}
