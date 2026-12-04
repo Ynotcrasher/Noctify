@@ -55,7 +55,8 @@ html[data-noctify-glass="true"] .Root__globalNav {
   border-radius:var(--noct-radius);
 }
 html[data-noctify-glass="true"]:not([data-noctify-wallpaper="true"]) body {
-  background:radial-gradient(ellipse at 15% 5%,var(--noct-grad),transparent 65%),radial-gradient(ellipse at 85% 85%,var(--noct-grad),var(--noct-bg) 75%) !important;
+  background:var(--noct-art),radial-gradient(ellipse at 15% 5%,var(--noct-grad),transparent 65%),radial-gradient(ellipse at 85% 85%,var(--noct-grad),var(--noct-bg) 75%) !important;
+  background-size:cover !important; background-position:center !important; background-repeat:no-repeat !important;
 }
 html[data-noctify-glass="true"] #main,
 html[data-noctify-glass="true"] .Root,
