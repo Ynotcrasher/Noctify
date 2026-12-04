@@ -109,8 +109,6 @@ html[data-noctify-hidden="true"] .main-card-card {transition:none!important;box-
    Only structural wrappers are transparent, not controls or artwork. */
 html[data-noctify-glass="true"] :is(.Root__main-view,.Root__left-sidebar,.Root__right-sidebar,#Desktop_LeftSidebar_Id,.Root__nav-bar) {
   --background-base:transparent!important;
-  --spice-main:transparent!important;
-  --spice-sidebar:transparent!important;
 }
 html[data-noctify-glass="true"] :is(.Root__main-view,.main-appShell-mainContent) {
   background:var(--nf-glass)!important;
@@ -159,3 +157,28 @@ html[data-noctify-glass="false"][data-noctify-lyrics="true"] .Root__main-view {
 }
 html[data-noctify-glass="true"] :is(#global-nav-bar,.Root__globalNav,.Root__now-playing-bar) {background:var(--nf-glass-chrome)!important;}
 html[data-noctify-glass="true"] .Root__now-playing-bar :is(.main-nowPlayingBar-container,.main-nowPlayingBar-nowPlayingBar) {background:transparent!important;}
+
+/* DEV11.1: native lyrics preview is a content card, not a structural wrapper.
+   Keep text color tokens valid, even when the surrounding surface is glass. */
+html[data-noctify-theme] [data-testid="lyrics-npv-section"] {
+  --lyrics-color-active:var(--noct-fg)!important;
+  --lyrics-color-inactive:var(--noct-muted)!important;
+  --lyrics-color-passed:var(--noct-muted)!important;
+  --text-base:var(--noct-fg)!important;
+  --text-subdued:var(--noct-fg)!important;
+  --background-base:var(--noct-card)!important;
+  --spice-main:var(--noct-bg)!important;
+  --spice-sidebar:var(--noct-side)!important;
+  color:var(--noct-fg)!important;
+  background:color-mix(in srgb,var(--noct-card) 74%,transparent)!important;
+  border-radius:var(--noct-radius);
+}
+html[data-noctify-theme] [data-testid="lyrics-npv-section"] :is(p,span,[class*="lyricLine" i],[class*="lyricsLine" i],[class*="lyricText" i],[class*="lyricsText" i]) {
+  color:var(--noct-fg)!important;
+  -webkit-text-fill-color:currentColor!important;
+  text-shadow:0 1px 3px #0009;
+}
+html[data-noctify-theme] [data-testid="lyrics-npv-section"] :is([style*="background-clip: text"],[style*="background-clip:text"],[style*="text-fill-color"],[class*="lyricsPreview" i]) {
+  -webkit-text-fill-color:var(--noct-fg)!important;
+}
+html[data-noctify-glass="false"] [data-testid="lyrics-npv-section"] {background:var(--noct-card)!important;}
