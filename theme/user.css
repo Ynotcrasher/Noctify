@@ -182,3 +182,31 @@ html[data-noctify-theme] [data-testid="lyrics-npv-section"] :is([style*="backgro
   -webkit-text-fill-color:var(--noct-fg)!important;
 }
 html[data-noctify-glass="false"] [data-testid="lyrics-npv-section"] {background:var(--noct-card)!important;}
+
+/* DEV11.2: Spotify cinema is a sibling of main-view, not its descendant. */
+html[data-noctify-theme] .Root__cinema-view {
+  --lyrics-color-background:var(--nf-lyrics-solid)!important;
+  background:var(--nf-lyrics-solid)!important;
+  outline-color:transparent!important;
+}
+html[data-noctify-glass="true"] .Root__cinema-view {
+  background:var(--nf-lyrics)!important;
+  --lyrics-color-background:transparent!important;
+}
+html[data-noctify-theme] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.main-lyricsCinema-lyricsCinemaVisible,.lyrics-lyrics-background,.lyrics-lyrics-container,.lyrics-lyrics-contentContainer,.lyrics-lyrics-contentWrapper,.lyrics-lyricsContainer-LyricsContainer,.lyrics-lyricsContainer-LyricsBackground,[data-testid="lyrics-page"],[data-testid="lyrics-container"],[style*="--lyrics-color-background"]) {
+  background:transparent!important;
+  background-image:none!important;
+  --lyrics-color-background:transparent!important;
+  --lyrics-background-color:transparent!important;
+  --background-base:transparent!important;
+  --lyrics-color-active:var(--noct-fg)!important;
+  --lyrics-color-inactive:var(--noct-muted)!important;
+}
+html[data-noctify-theme] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.lyrics-lyrics-background,[style*="--lyrics-color-background"])::before,
+html[data-noctify-theme] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.lyrics-lyrics-background,[style*="--lyrics-color-background"])::after {
+  background-color:transparent!important;
+  background-image:none!important;
+}
+html[data-noctify-theme] .Root__cinema-view .lyrics-lyricsContent-active {color:var(--noct-fg)!important;}
+html[data-noctify-theme] .Root__cinema-view .lyrics-lyricsContent-previous {color:var(--noct-muted)!important;}
+html[data-noctify-theme] .Root__cinema-view .lyrics-lyricsContent-upcoming {color:var(--noct-muted)!important;}
