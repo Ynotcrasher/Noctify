@@ -31,3 +31,55 @@ html[data-noctify-theme] .playback-progressbar .x-progressBar-fill,
 html[data-noctify-theme] .volume-bar .x-progressBar-fill { background-color: var(--noct-accent) !important; }
 button:focus-visible { outline:2px solid var(--noct-accent); outline-offset:2px; }
 @media (prefers-reduced-motion: reduce) { .main-card-card { transition:none !important; } }
+
+/* DEV09 — one shared wallpaper and translucent major surfaces. */
+html[data-noctify-wallpaper="true"] body {
+  background-image: linear-gradient(rgb(0 0 0 / var(--nf-dim)),rgb(0 0 0 / var(--nf-dim))),var(--nf-wall) !important;
+  background-position:center !important; background-repeat:no-repeat !important;
+  background-size:100% 100%,var(--nf-fit) !important;
+  background-attachment:fixed !important;
+}
+html[data-noctify-wallpaper="true"] #main,
+html[data-noctify-wallpaper="true"] .Root,
+html[data-noctify-wallpaper="true"] .Root__top-container {
+  background:transparent !important;
+}
+html[data-noctify-glass="true"] .Root__main-view,
+html[data-noctify-glass="true"] .Root__nav-bar,
+html[data-noctify-glass="true"] .Root__right-sidebar,
+html[data-noctify-glass="true"] .Root__now-playing-bar,
+html[data-noctify-glass="true"] .Root__globalNav {
+  background:var(--nf-glass) !important;
+  backdrop-filter:blur(var(--nf-blur)) !important;
+  border:1px solid rgb(255 255 255 / .10);
+  border-radius:var(--noct-radius);
+}
+html[data-noctify-glass="true"]:not([data-noctify-wallpaper="true"]) body {
+  background:radial-gradient(ellipse at 15% 5%,var(--noct-grad),transparent 65%),radial-gradient(ellipse at 85% 85%,var(--noct-grad),var(--noct-bg) 75%) !important;
+}
+html[data-noctify-glass="true"] #main,
+html[data-noctify-glass="true"] .Root,
+html[data-noctify-glass="true"] .Root__top-container,
+html[data-noctify-glass="true"] .main-yourLibraryX-libraryContainer,
+html[data-noctify-glass="true"] .main-nowPlayingView-nowPlayingWidget,
+html[data-noctify-glass="true"] .main-nowPlayingBar-container,
+html[data-noctify-glass="true"] .main-view-container,
+html[data-noctify-glass="true"] .main-view-container__scroll-node,
+html[data-noctify-glass="true"] .main-home-homeHeader {
+  background:transparent !important;
+}
+html[data-noctify-wallpaper="true"][data-noctify-glass="false"] .Root__main-view {
+  background:var(--nf-glass) !important;
+}
+html[data-noctify-glass="true"] .main-card-card,
+html[data-noctify-glass="true"] .main-card-cardContainer {
+  background:var(--nf-glass-card) !important;
+}
+html[data-noctify-glass="true"] #noctify-overlay .nf-panel {
+  background:var(--nf-glass) !important;
+  backdrop-filter:blur(var(--nf-blur));
+  border-color:rgb(255 255 255 / .18) !important;
+}
+#noctify-overlay input[type="range"] { accent-color:var(--noct-accent); max-width:160px; }
+#noctify-overlay select { background:var(--noct-panel);color:var(--noct-fg);border:1px solid var(--noct-grad);border-radius:8px;padding:6px; }
+#noctify-overlay output { min-width:45px;align-self:center;text-align:right;font-variant-numeric:tabular-nums; }
