@@ -104,3 +104,58 @@ html[data-noctify-hidden="true"] .main-card-card {transition:none!important;box-
 #noctify-overlay select,#noctify-overlay input[type="text"] { background:var(--noct-panel);color:var(--noct-fg);border:1px solid var(--noct-grad);border-radius:8px;padding:7px; }
 #noctify-overlay input[type="color"] {width:36px;height:30px;border:1px solid var(--noct-grad);border-radius:6px;background:var(--noct-panel);padding:2px;cursor:pointer;}
 #noctify-overlay output { min-width:45px;align-self:center;text-align:right;font-variant-numeric:tabular-nums; }
+
+/* DEV11: independent surfaces; keep underlying artwork visible.
+   Only structural wrappers are transparent, not controls or artwork. */
+html[data-noctify-glass="true"] :is(.Root__main-view,.Root__left-sidebar,.Root__right-sidebar,#Desktop_LeftSidebar_Id,.Root__nav-bar) {
+  --background-base:transparent!important;
+  --spice-main:transparent!important;
+  --spice-sidebar:transparent!important;
+}
+html[data-noctify-glass="true"] :is(.Root__main-view,.main-appShell-mainContent) {
+  background:var(--nf-glass)!important;
+}
+html[data-noctify-glass="true"] :is(.Root__left-sidebar,#Desktop_LeftSidebar_Id,.Root__nav-bar) {
+  background:var(--nf-left)!important;
+}
+html[data-noctify-glass="true"] .Root__right-sidebar {
+  background:var(--nf-right)!important;
+}
+html[data-noctify-glass="false"] .Root__main-view {background:var(--nf-center-solid,var(--noct-bg))!important;}
+html[data-noctify-glass="false"] .Root__right-sidebar {background:var(--nf-right-solid,var(--noct-side))!important;}
+html[data-noctify-glass="true"] :is(.Root__left-sidebar,#Desktop_LeftSidebar_Id,.Root__nav-bar) :is(.main-yourLibraryX-libraryContainer,.main-yourLibraryX-entryPoints,.main-yourLibraryX-library,.main-yourLibraryX-libraryRootlist,.main-yourLibraryX-libraryIsCollapsed) ,
+html[data-noctify-glass="true"] .Root__right-sidebar :is(.main-nowPlayingView-nowPlayingWidgets,.main-nowPlayingView-nowPlayingWidget,.main-nowPlayingView-section,.main-nowPlayingView-coverArtContainer,.main-nowPlayingView-contextItemInfo,.main-buddyFeed-buddyFeed),
+html[data-noctify-glass="true"] .Root__main-view :is(main,.main-view-container,.main-view-container__scroll-node,.main-view-container__scroll-node-child,.playlist-playlist-playlistContent,.main-trackList-trackList,.main-trackList-trackListHeader,.main-entityHeader-container,.main-entityHeader-background,.main-entityHeader-backgroundColor,.main-entityHeader-overlay,.main-actionBar-ActionBar,.main-actionBarBackground-background,.artist-artistOverview-artistOverviewContent,.main-home-homeHeader,.main-home-filterChipsContainer) {
+  background:transparent!important;
+  background-image:none!important;
+}
+html[data-noctify-glass="true"] .Root__main-view :is(.main-trackList-trackListHeader,.main-actionBar-ActionBar) {
+  --background-base:transparent!important;
+  --bgColor:transparent!important;
+}
+html[data-noctify-glass="true"] .Root__main-view :is(.main-entityHeader-background,.main-entityHeader-overlay,.main-actionBarBackground-background,.main-home-homeHeader)::before,
+html[data-noctify-glass="true"] .Root__main-view :is(.main-entityHeader-background,.main-entityHeader-overlay,.main-actionBarBackground-background,.main-home-homeHeader)::after {
+  background:transparent!important;
+}
+html[data-noctify-glass="true"][data-noctify-lyrics="true"] .Root__main-view {
+  background:var(--nf-lyrics)!important;
+}
+html[data-noctify-glass="true"] .Root__main-view :is(.lyrics-lyricsContainer-LyricsContainer,.lyrics-lyricsContainer-LyricsBackground,.lyrics-lyrics-container,.lyrics-lyrics-background,.lyrics-lyricsContent-container,[data-testid="lyrics-page"],[data-testid="lyrics-container"],[data-testid="lyrics-content"],[class*="lyrics-lyricsBackground"]) {
+  background:transparent!important;
+  background-image:none!important;
+  --background-base:transparent!important;
+  --lyrics-background-color:transparent!important;
+}
+html[data-noctify-glass="true"] .Root__main-view :is(.lyrics-lyricsContainer-LyricsBackground,.lyrics-lyrics-background,[class*="lyrics-lyricsBackground"])::before,
+html[data-noctify-glass="true"] .Root__main-view :is(.lyrics-lyricsContainer-LyricsBackground,.lyrics-lyrics-background,[class*="lyrics-lyricsBackground"])::after {
+  background:transparent!important;
+}
+html[data-noctify-glass="true"] .Root__main-view :is(.lyrics-lyricsContainer-LyricsContainer,.lyrics-lyrics-container) {
+  --lyrics-color-active:var(--noct-fg);
+  --lyrics-color-inactive:var(--noct-muted);
+}
+html[data-noctify-glass="false"][data-noctify-lyrics="true"] .Root__main-view {
+  background:var(--nf-lyrics-solid,var(--noct-bg))!important;
+}
+html[data-noctify-glass="true"] :is(#global-nav-bar,.Root__globalNav,.Root__now-playing-bar) {background:var(--nf-glass-chrome)!important;}
+html[data-noctify-glass="true"] .Root__now-playing-bar :is(.main-nowPlayingBar-container,.main-nowPlayingBar-nowPlayingBar) {background:transparent!important;}
