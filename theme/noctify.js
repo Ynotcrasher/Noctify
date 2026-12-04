@@ -16,7 +16,7 @@
   const validColor=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
   const validPalette=v=>Array.isArray(v)&&v.length===8&&v.every(validColor);
   const palette=()=>state.palette||palettes[state.theme];
-  let background=null, appliedPalette="", pendingFrame=0;
+  let background=null, appliedPalette="", appliedImage="", pendingFrame=0;
   const values=new Map();
   const root=document.documentElement;
   const live=document.createElement("style"); live.id="noctify-live-palette";
@@ -95,7 +95,7 @@
         try{const url=new URL(u);if(url.protocol==="https:"&&url.hostname==="i.scdn.co"&&/^[a-zA-Z0-9/_-]+$/.test(url.pathname))image='url("'+url.origin+url.pathname+'")';}catch{}
       }
     }
-    if(background&&background.style.backgroundImage!==image)background.style.backgroundImage=image;
+    if(background&&appliedImage!==image){background.style.backgroundImage=image;appliedImage=image;}
     attr("noctifyHasImage",String(image!=="none"));
   }
   function apply(){
@@ -191,7 +191,7 @@
     const fitRow=el("label","nf-row"),fit=el("select");fit.dataset.fit="true";for(const [value,label] of [["cover","Заполнить"],["contain","Вписать"],["100% 100%","Растянуть"]]){const o=el("option","",label);o.value=value;fit.append(o);}fit.addEventListener("change",()=>change("fit",fit.value));fitRow.append(el("span","","Масштабирование"),fit);panel.append(fitRow);
     for(const [k,label,max] of [["opacity","Непрозрачность контента",100],["cardOpacity","Непрозрачность карточек",100],["chromeOpacity","Непрозрачность плеера и шапки",100],["blur","Размытие общего фона",32],["dim","Затемнение фона",90]]){
       const row=el("label","nf-row"),group=el("div","nf-modes"),i=el("input"),o=el("output");
-      i.type="range";i.min="0";i.max=String(max);i.step="1";i.dataset.range=k;i.addEventListener("input",()=>{state[k]=Number(i.value);schedule();o.textContent=i.value+(k==="blur"?" px":"%");});i.addEventListener("change",save);group.append(i,o);row.append(el("span","",label),group);panel.append(row);
+      i.type="range";i.min=k==="chromeOpacity"?"45":"0";i.max=String(max);i.step="1";i.dataset.range=k;i.addEventListener("input",()=>{state[k]=Number(i.value);schedule();o.textContent=i.value+(k==="blur"?" px":"%");});i.addEventListener("change",save);group.append(i,o);row.append(el("span","",label),group);panel.append(row);
     }
     panel.append(el("h2","","Производительность"));
     const modes=el("div","nf-modes");
@@ -204,7 +204,7 @@
     const s=window.Spicetify;
     if(!s?.Player||!s?.Topbar?.Button||!document.body){if(attempt<120)setTimeout(()=>init(attempt+1),250);else console.warn("Noctify: Spicetify unavailable");return;}
     if(document.getElementById(css.id))return;
-    document.head.append(css,live);background=el("div");background.id="noctify-wall-layer";background.setAttribute("aria-hidden","true");document.body.prepend(background);load();apply();
+    document.head.append(css,live);background=el("div");background.id="noctify-wall-layer";background.setAttribute("aria-hidden","true");document.body.prepend(background);load();state.chromeOpacity=Math.max(45,state.chromeOpacity);save();apply();
     const icon='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20.7 14.3A9 9 0 0 1 9.7 3.3 9 9 0 1 0 20.7 14.3Z"/><path d="M17 2l1.2 3.8L22 7l-3.8 1.2L17 12l-1.2-3.8L12 7l3.8-1.2z"/></svg>';
     try{topButton=new s.Topbar.Button("Noctify",icon,open);}catch(e){console.warn("Noctify topbar:",e);const fallback=btn("Noctify",open);fallback.style.cssText="position:fixed;right:20px;top:70px;z-index:10000;background:#171020;color:#eee9fa;padding:8px;border-radius:10px";document.body.append(fallback);}
     try{if(s.Menu?.Item)new s.Menu.Item("Noctify — настройки",false,open).register();}catch(e){console.warn("Noctify menu:",e);}
