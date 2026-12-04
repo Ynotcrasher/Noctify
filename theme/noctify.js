@@ -165,7 +165,7 @@
     priorFocus=document.activeElement;
     overlay=el("div");overlay.id="noctify-overlay";overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
     const panel=el("section","nf-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","nf-title");
-    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV11.3"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
+    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV11.4"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
     for(const [index,label] of labels.entries()){
       const row=el("label","nf-row"), group=el("div","nf-modes"),picker=el("input"),hex=el("input");
       picker.type="color";picker.dataset.color=String(index);picker.setAttribute("aria-label",label);
@@ -213,8 +213,58 @@
     attr("noctifyLyrics",String(isLyrics));
   }
   function routeChanged(){
-    clearTimeout(routeTimer);detectPage();
-    routeTimer=setTimeout(detectPage,450);
+    clearTimeout(routeTimer);detectPage();bindCinema();
+    routeTimer=setTimeout(()=>{detectPage();bindCinema();},450);
+  }
+  // Track cinema mount and structural changes, not individual synchronized lines.
+  let cinema=null, cinemaFrame=0, cinemaObserver=null, shellObserver=null;
+  const cinemaSelector='.Root__cinema-view,.main-lyricsCinema-container';
+  const excludedCinema='button,[role="button"],[role="toolbar"],[data-testid="lyrics-npv-section"],.lyrics-lyricsContent-lyric,[data-testid="lyrics-line"],video,canvas';
+  function markCinema(){
+    cinemaFrame=0;
+    if(!cinema?.isConnected)return;
+    const bounds=cinema.getBoundingClientRect();
+    if(bounds.width<100||bounds.height<100)return;
+    const queue=Array.from(cinema.children).map(n=>[n,1]);
+    let count=0;
+    for(let i=0;i<queue.length&&count<100;i++){
+      const [n,depth]=queue[i];count++;
+      if(!n.matches('div,section,main,article')||n.matches(excludedCinema))continue;
+      const r=n.getBoundingClientRect();
+      if(r.width>=bounds.width*.65&&r.height>=bounds.height*.45){
+        if(!n.hasAttribute('data-nf-cinema-shell'))n.setAttribute('data-nf-cinema-shell','');
+        if(depth<6)for(const child of n.children)queue.push([child,depth+1]);
+      }
+    }
+  }
+  function scheduleCinema(){if(!cinemaFrame)cinemaFrame=requestAnimationFrame(markCinema);}
+  function bindCinema(){
+    const next=document.querySelector('.Root__cinema-view')||document.querySelector('.main-lyricsCinema-container');
+    if(next!==cinema){
+      cinemaObserver?.disconnect();cinema=next;
+      if(cinema){
+        cinemaObserver=new MutationObserver(records=>{
+          for(const m of records){
+            let n=m.target, depth=0;
+            while(n&&n!==cinema&&depth<=5){if(n.matches?.(excludedCinema))break;n=n.parentElement;depth++;}
+            if(n===cinema&&depth<=5&&Array.from(m.addedNodes).some(x=>x.nodeType===1&&!x.matches(excludedCinema))){scheduleCinema();break;}
+          }
+        });
+        cinemaObserver.observe(cinema,{childList:true,subtree:true});
+      }
+    }
+    if(cinema)scheduleCinema();
+  }
+  function watchCinema(){
+    shellObserver=new MutationObserver(records=>{
+      if(cinema?.isConnected)return;
+      if(cinema){bindCinema();return;}
+      for(const m of records)for(const n of m.addedNodes){
+        if(n.nodeType===1&&(n.matches(cinemaSelector)||n.querySelector(cinemaSelector))){bindCinema();return;}
+      }
+    });
+    shellObserver.observe(document.getElementById('main')||document.body,{childList:true,subtree:true});
+    bindCinema();
   }
   function init(attempt=0){
     const s=window.Spicetify;
@@ -226,7 +276,7 @@
     try{if(s.Menu?.Item)new s.Menu.Item("Noctify — настройки",false,open).register();}catch(e){console.warn("Noctify menu:",e);}
     s.Player.addEventListener("songchange",()=>{updateArt();routeChanged();});
     try{s.Platform?.History?.listen(routeChanged);}catch(e){console.warn("Noctify navigation",e);}
-    routeChanged();
+    watchCinema();routeChanged();
     document.addEventListener("visibilitychange",apply);
   }
   init();
