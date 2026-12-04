@@ -9,12 +9,13 @@
     Midnight: ["#0b1020","#080b18","#131b32","#1d2942","#293d68","#91aaff","#f0f3ff","#acb9d9"],
     Emerald: ["#0c1712","#08100d","#11231b","#1a3026","#24503d","#70deb0","#eafff4","#a4cab9"]
   };
-  const defaults = {theme:"Amethyst",mode:"balanced",motion:true,glow:true,rounded:true,gradient:true,art:false};
-  let state={...defaults}, overlay=null, priorFocus=null, topButton=null;
+  const defaults = {theme:"Amethyst",mode:"balanced",motion:true,glow:true,rounded:true,gradient:true,art:false,glass:true,opacity:55,blur:16,dim:35,fit:"cover",custom:false};
+  let state={...defaults}, overlay=null, priorFocus=null, topButton=null, wallpaper="", importing=false;
+  const WALLKEY="noctify:wallpaper:v1";
   const root=document.documentElement;
   const live=document.createElement("style"); live.id="noctify-live-palette";
   const css = document.createElement("style");
-  css.id="noctify-dev08-ui";
+  css.id="noctify-dev09-ui";
   css.textContent = [
     ":root{--noct-bg:#100d16;--noct-panel:#171020;--noct-accent:#b48af0;--noct-grad:#30203f;--noct-art:none;--noct-radius:14px;--noct-transition:.18s;--noct-shadow:none}",
     ".Root__main-view{background:var(--noct-art),radial-gradient(ellipse at 75% 0%,var(--noct-grad),var(--noct-bg) 70%) !important;background-size:cover!important;background-position:center!important}",
@@ -49,16 +50,26 @@
       if(v && typeof v==="object"){
         if(Object.prototype.hasOwnProperty.call(palettes,v.theme))state.theme=v.theme;
         if(["eco","balanced","quality"].includes(v.mode))state.mode=v.mode;
-        for(const k of ["motion","glow","rounded","gradient","art"])if(typeof v[k]==="boolean")state[k]=v[k];
+        for(const k of ["motion","glow","rounded","gradient","art","glass","custom"])if(typeof v[k]==="boolean")state[k]=v[k];
+        for(const [k,max] of [["opacity",100],["blur",32],["dim",90]])if(Number.isFinite(v[k]))state[k]=Math.max(0,Math.min(max,Math.round(v[k])));
+        if(["cover","contain","100% 100%"].includes(v.fit))state.fit=v.fit;
       }
+    wallpaper=localStorage.getItem(WALLKEY)||"";if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(wallpaper)||wallpaper.length>1800000){wallpaper="";state.custom=false;}
     }catch(e){console.warn("Noctify settings:",e);}
   }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){console.warn("Noctify save:",e);}}
   function rgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(",");}
   function set(k,v){root.style.setProperty(k,v,"important");}
+  function updateGlass(){
+    root.dataset.noctifyGlass=String(state.glass);root.dataset.noctifyWallpaper=String(state.custom&&!!wallpaper);
+    const p=palettes[state.theme],alpha=state.opacity/100;
+    set("--nf-glass","rgba("+rgb(p[0])+","+alpha+")");set("--nf-glass-side","rgba("+rgb(p[1])+","+alpha+")");set("--nf-glass-card","rgba("+rgb(p[3])+","+Math.min(.9,alpha*.75)+")");
+    set("--nf-blur",state.glass&&state.mode!=="eco"&&!document.hidden?String(state.mode==="balanced"?Math.min(12,state.blur):state.blur)+"px":"0px");
+    set("--nf-wall",state.custom&&wallpaper?'url("'+wallpaper+'")':"none");set("--nf-dim",String(state.dim/100));set("--nf-fit",state.fit);
+  }
   function updateArt(){
     set("--noct-art","none");
-    if(!state.art||state.mode==="eco"||document.hidden)return;
+    if(state.custom&&wallpaper||!state.art||state.mode==="eco"||document.hidden)return;
     const m=window.Spicetify?.Player?.data?.item?.metadata;
     let u=m?.image_xlarge_url||m?.image_large_url||m?.image_url;
     if(typeof u!=="string")return;
@@ -82,7 +93,7 @@
     set("--noct-radius",state.rounded?"14px":"0px");
     set("--noct-transition",state.motion&&state.mode!=="eco"&&!document.hidden?".18s":"0s");
     set("--noct-shadow",state.glow&&state.mode!=="eco"&&!document.hidden?"0 4px 16px "+accent+"33":"none");
-    updateArt();
+    updateGlass();updateArt();
   }
   function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
   function btn(txt,cb){const n=el("button","",txt);n.type="button";n.addEventListener("click",cb);return n;}
@@ -92,7 +103,7 @@
     if(!overlay)return;
     if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();return;}
     if(e.key!=="Tab")return;
-    const a=[...overlay.querySelectorAll("button:not([disabled]),input:not([disabled])")];
+    const a=[...overlay.querySelectorAll("button:not([disabled]),input:not([disabled]):not([hidden]),select:not([disabled])")];
     if(!a.length)return;
     if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1).focus();}
     else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0].focus();}
@@ -101,14 +112,36 @@
     if(!overlay)return;
     for(const b of overlay.querySelectorAll("[data-theme]"))b.setAttribute("aria-pressed",String(b.dataset.theme===state.theme));
     for(const b of overlay.querySelectorAll("[data-mode]"))b.setAttribute("aria-pressed",String(b.dataset.mode===state.mode));
+    for(const i of overlay.querySelectorAll("[data-range]")){i.value=state[i.dataset.range];i.disabled=i.dataset.range==="blur"&&state.mode==="eco";const o=i.parentElement.querySelector("output");if(o)o.textContent=i.value+(i.dataset.range==="blur"?" px":"%");}
+    const fit=overlay.querySelector("[data-fit]");if(fit)fit.value=state.fit;
+    const info=overlay.querySelector("#nf-wall-info");if(info)info.textContent=importing?"Обработка изображения…":wallpaper?"Фон сохранён локально":"Изображение не выбрано";
     for(const i of overlay.querySelectorAll("[data-option]")){i.checked=state[i.dataset.option];i.disabled=state.mode==="eco"&&["motion","glow","art"].includes(i.dataset.option);}
   }
+  async function importWall(file){
+    if(importing||!file)return;
+    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>20*1024*1024){wallNotice("Выберите PNG, JPG или WebP размером до 20 МБ.");return;}
+    importing=true;refresh();let url="";
+    try{
+      url=URL.createObjectURL(file);
+      const img=new Image();img.src=url;await img.decode();
+      if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error("Слишком большое изображение");
+      const scale=Math.min(1,1920/img.naturalWidth,1080/img.naturalHeight);
+      const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)throw Error("Canvas недоступен");
+      ctx.fillStyle=palettes[state.theme][0];ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      let result=canvas.toDataURL("image/jpeg",.86);if(result.length>1800000)result=canvas.toDataURL("image/jpeg",.65);if(result.length>1800000)throw Error("Фон слишком большой");
+      localStorage.setItem(WALLKEY,result);wallpaper=result;state.custom=true;save();apply();
+      wallNotice("Фон установлен.");
+    }catch(e){wallNotice("Не удалось импортировать фон: "+e.message);}
+    finally{if(url)URL.revokeObjectURL(url);importing=false;refresh();}
+  }
+  function wallNotice(message){try{window.Spicetify.showNotification(message);}catch{console.warn(message);}const n=overlay?.querySelector("#nf-wall-message");if(n)n.textContent=message;}
   function open(){
     if(overlay){close();return;}
     priorFocus=document.activeElement;
     overlay=el("div");overlay.id="noctify-overlay";overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
     const panel=el("section","nf-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","nf-title");
-    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV08"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Оформление"));
+    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV09"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Оформление"));
     const grid=el("div","nf-grid");
     for(const [name,p] of Object.entries(palettes)){
       const b=btn("",()=>change("theme",name));b.dataset.theme=name;const sw=el("div","nf-swatch");sw.style.background="linear-gradient(135deg,"+p[0]+","+p[4]+")";
@@ -116,13 +149,23 @@
       b.append(sw,el("span","",name));grid.append(b);
     }
     panel.append(grid,el("h2","","Визуальные эффекты"));
-    for(const [k,label] of [["gradient","Градиент фона"],["motion","Плавные анимации"],["glow","Свечение карточек"],["rounded","Скругление карточек"],["art","Фон из обложки трека (эксперимент)"]]){
+    for(const [k,label] of [["glass","Матовое стекло"],["gradient","Градиент фона"],["motion","Плавные анимации"],["glow","Свечение карточек"],["rounded","Скругление карточек"],["art","Фон из обложки трека (эксперимент)"]]){
       const row=el("label","nf-row");const i=el("input");i.type="checkbox";i.dataset.option=k;i.addEventListener("change",()=>change(k,i.checked));row.append(el("span","",label),i);panel.append(row);
+    }
+    panel.append(el("h2","","Стекло и собственный фон"));
+    const upload=el("input");upload.type="file";upload.accept="image/png,image/jpeg,image/webp";upload.hidden=true;upload.addEventListener("change",()=>{const file=upload.files?.[0];upload.value="";importWall(file);});
+    const wallRow=el("div","nf-modes");wallRow.append(btn("Выбрать изображение",()=>upload.click()),btn("Удалить фон",()=>{if(importing)return;try{localStorage.removeItem(WALLKEY);wallpaper="";state.custom=false;save();apply();refresh();}catch(e){wallNotice(e.message);}}),upload);
+    const info=el("p","nf-muted");info.id="nf-wall-info";const notice=el("p","nf-muted");notice.id="nf-wall-message";notice.setAttribute("role","status");panel.append(wallRow,info,notice);
+    const wallToggle=el("label","nf-row"), check=el("input");check.type="checkbox";check.dataset.option="custom";check.addEventListener("change",()=>change("custom",check.checked&&!!wallpaper));wallToggle.append(el("span","","Использовать свой фон"),check);panel.append(wallToggle);
+    const fitRow=el("label","nf-row"),fit=el("select");fit.dataset.fit="true";for(const [value,label] of [["cover","Заполнить"],["contain","Вписать"],["100% 100%","Растянуть"]]){const o=el("option","",label);o.value=value;fit.append(o);}fit.addEventListener("change",()=>change("fit",fit.value));fitRow.append(el("span","","Масштабирование"),fit);panel.append(fitRow);
+    for(const [k,label,max] of [["opacity","Непрозрачность панелей",100],["blur","Размытие стекла",32],["dim","Затемнение фона",90]]){
+      const row=el("label","nf-row"),group=el("div","nf-modes"),i=el("input"),o=el("output");
+      i.type="range";i.min="0";i.max=String(max);i.step="1";i.dataset.range=k;i.addEventListener("input",()=>{state[k]=Number(i.value);apply();o.textContent=i.value+(k==="blur"?" px":"%");});i.addEventListener("change",save);group.append(i,o);row.append(el("span","",label),group);panel.append(row);
     }
     panel.append(el("h2","","Производительность"));
     const modes=el("div","nf-modes");
     for(const [v,t] of [["eco","Экономичный"],["balanced","Сбалансированный"],["quality","Качество"]]){const b=btn(t,()=>change("mode",v));b.dataset.mode=v;modes.append(b);}
-    panel.append(modes,el("p","nf-muted","Экономичный режим отключает дополнительные эффекты Noctify. Эффекты также приостанавливаются, когда страница скрыта. Режим качества пока использует те же эффекты, что и сбалансированный."));
+    panel.append(modes,el("p","nf-muted","Экономичный режим отключает дополнительные эффекты Noctify. Эффекты также приостанавливаются, когда страница скрыта. Сбалансированный режим ограничивает размытие 12 px; режим качества позволяет до 32 px."));
     const foot=el("div","nf-foot");foot.append(el("span","nf-muted","Guardian: проверка при запуске через ярлык Noctify"),btn("Сбросить",()=>{state={...defaults};save();apply();refresh();}));panel.append(foot);
     overlay.append(panel);document.body.append(overlay);refresh();document.addEventListener("keydown",keyHandler,true);x.focus();
   }
