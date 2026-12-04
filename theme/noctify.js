@@ -12,8 +12,9 @@
   const defaults = {theme:"Amethyst",mode:"balanced",motion:true,glow:true,rounded:true,gradient:true,art:false};
   let state={...defaults}, overlay=null, priorFocus=null, topButton=null;
   const root=document.documentElement;
+  const live=document.createElement("style"); live.id="noctify-live-palette";
   const css = document.createElement("style");
-  css.id="noctify-dev07-ui";
+  css.id="noctify-dev08-ui";
   css.textContent = [
     ":root{--noct-bg:#100d16;--noct-panel:#171020;--noct-accent:#b48af0;--noct-grad:#30203f;--noct-art:none;--noct-radius:14px;--noct-transition:.18s;--noct-shadow:none}",
     ".Root__main-view{background:var(--noct-art),radial-gradient(ellipse at 75% 0%,var(--noct-grad),var(--noct-bg) 70%) !important;background-size:cover!important;background-position:center!important}",
@@ -54,7 +55,7 @@
   }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){console.warn("Noctify save:",e);}}
   function rgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(",");}
-  function set(k,v){root.style.setProperty(k,v);}
+  function set(k,v){root.style.setProperty(k,v,"important");}
   function updateArt(){
     set("--noct-art","none");
     if(!state.art||state.mode==="eco"||document.hidden)return;
@@ -65,7 +66,7 @@
     try{
       const url=new URL(u);
       if(url.protocol!=="https:"||url.hostname!=="i.scdn.co"||!/^[a-zA-Z0-9/_-]+$/.test(url.pathname))return;
-      set("--noct-art",'linear-gradient(#100d16dd,#100d16ef),url("'+url.origin+url.pathname+'")');
+      set("--noct-art",'linear-gradient('+palettes[state.theme][0]+'aa,'+palettes[state.theme][0]+'df),url("'+url.origin+url.pathname+'")');
     }catch{}
   }
   function apply(){
@@ -73,6 +74,10 @@
     const colors={main:bg,sidebar:side,player:bar,card,shadow:side,"selected-row":accent,button:accent,"button-active":accent,"button-disabled":grad,"tab-active":grad,notification:grad,"notification-error":"#b54b72",misc:muted,text:fg,subtext:muted};
     for(const [k,v] of Object.entries(colors)){set("--spice-"+k,v);set("--spice-rgb-"+k,rgb(v));}
     set("--noct-bg",bg);set("--noct-panel",bar);set("--noct-accent",accent);
+    set("--noct-side",side);set("--noct-card",card);set("--noct-fg",fg);set("--noct-muted",muted);
+    const vars=Object.entries(colors).map(([k,v])=>"--spice-"+k+":"+v+"!important;--spice-rgb-"+k+":"+rgb(v)+"!important;").join("");
+    live.textContent="html,body,#main,.Root,.encore-dark-theme,.encore-dark-theme .encore-base-set,.encore-dark-theme .encore-bright-accent-set{"+vars+"--background-base:"+bg+"!important;--background-highlight:"+card+"!important;--background-elevated-base:"+card+"!important;--background-elevated-highlight:"+grad+"!important;--text-base:"+fg+"!important;--text-subdued:"+muted+"!important;--text-bright-accent:"+accent+"!important;--essential-bright-accent:"+accent+"!important;}";
+    root.dataset.noctifyTheme=state.theme;
     set("--noct-grad",state.gradient?grad:bg);
     set("--noct-radius",state.rounded?"14px":"0px");
     set("--noct-transition",state.motion&&state.mode!=="eco"&&!document.hidden?".18s":"0s");
@@ -103,7 +108,7 @@
     priorFocus=document.activeElement;
     overlay=el("div");overlay.id="noctify-overlay";overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
     const panel=el("section","nf-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","nf-title");
-    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV07"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Оформление"));
+    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV08"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Оформление"));
     const grid=el("div","nf-grid");
     for(const [name,p] of Object.entries(palettes)){
       const b=btn("",()=>change("theme",name));b.dataset.theme=name;const sw=el("div","nf-swatch");sw.style.background="linear-gradient(135deg,"+p[0]+","+p[4]+")";
@@ -125,7 +130,7 @@
     const s=window.Spicetify;
     if(!s?.Player||!s?.Topbar?.Button||!document.body){if(attempt<120)setTimeout(()=>init(attempt+1),250);else console.warn("Noctify: Spicetify unavailable");return;}
     if(document.getElementById(css.id))return;
-    document.head.append(css);load();apply();
+    document.head.append(css,live);load();apply();
     const icon='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20.7 14.3A9 9 0 0 1 9.7 3.3 9 9 0 1 0 20.7 14.3Z"/><path d="M17 2l1.2 3.8L22 7l-3.8 1.2L17 12l-1.2-3.8L12 7l3.8-1.2z"/></svg>';
     try{topButton=new s.Topbar.Button("Noctify",icon,open);}catch(e){console.warn("Noctify topbar:",e);const fallback=btn("Noctify",open);fallback.style.cssText="position:fixed;right:20px;top:70px;z-index:10000;background:#171020;color:#eee9fa;padding:8px;border-radius:10px";document.body.append(fallback);}
     try{if(s.Menu?.Item)new s.Menu.Item("Noctify — настройки",false,open).register();}catch(e){console.warn("Noctify menu:",e);}
