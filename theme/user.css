@@ -222,8 +222,7 @@ html[data-noctify-glass="true"] .Root__cinema-view {
   --lyrics-color-background:transparent!important;
   --lyrics-background-color:transparent!important;
 }
-html[data-noctify-glass="true"] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.main-lyricsCinema-lyricsCinemaVisible,.lyrics-lyrics-background,.lyrics-lyrics-container,.lyrics-lyrics-contentContainer,.lyrics-lyrics-contentWrapper,[data-testid="lyrics-page"],[data-testid="lyrics-container"],[data-testid="lyrics-content"],[style*="--lyrics-color-background"],[style*="--lyrics-background-color"]) ,
-html[data-noctify-glass="true"] .Root__cinema-view :is(div,section,main):has(:is(.lyrics-lyricsContent-lyric,[data-testid="lyrics-line"],[data-testid="lyrics-content"],[style*="--lyrics-color-background"])):not(:is(.lyrics-lyricsContent-lyric,[data-testid="lyrics-line"],[data-testid="lyrics-npv-section"])) {
+html[data-noctify-glass="true"] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.main-lyricsCinema-lyricsCinemaVisible,.lyrics-lyrics-background,.lyrics-lyrics-container,.lyrics-lyrics-contentContainer,.lyrics-lyrics-contentWrapper,[data-testid="lyrics-page"],[data-testid="lyrics-container"],[data-testid="lyrics-content"],[style*="--lyrics-color-background"],[style*="--lyrics-background-color"]) {
   background-color:transparent!important;
   background-image:none!important;
   --lyrics-color-background:transparent!important;
@@ -231,5 +230,22 @@ html[data-noctify-glass="true"] .Root__cinema-view :is(div,section,main):has(:is
 }
 html[data-noctify-glass="true"] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.lyrics-lyrics-background,[style*="--lyrics-color-background"],[style*="--lyrics-background-color"])::before,
 html[data-noctify-glass="true"] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.lyrics-lyrics-background,[style*="--lyrics-color-background"],[style*="--lyrics-background-color"])::after {
+  background:transparent!important;
+}
+
+/* DEV11.4: clear first-mount shells before the lyrics arrive. The root keeps
+   the wallpaper; only structural, large wrappers lose their background. */
+html[data-noctify-glass="true"] .Root__cinema-view > :is(div,section,main,article):not(:is([role="toolbar"],[role="button"],[data-testid="lyrics-npv-section"],.lyrics-lyricsContent-lyric,[data-testid="lyrics-line"])),
+html[data-noctify-glass="true"] .Root__cinema-view [data-nf-cinema-shell],
+html[data-noctify-glass="true"] .main-lyricsCinema-container [data-nf-cinema-shell] {
+  background:transparent!important;
+  --lyrics-color-background:transparent!important;
+  --lyrics-background-color:transparent!important;
+  --background-base:transparent!important;
+}
+html[data-noctify-glass="true"] .Root__cinema-view [data-nf-cinema-shell]::before,
+html[data-noctify-glass="true"] .Root__cinema-view [data-nf-cinema-shell]::after,
+html[data-noctify-glass="true"] .main-lyricsCinema-container [data-nf-cinema-shell]::before,
+html[data-noctify-glass="true"] .main-lyricsCinema-container [data-nf-cinema-shell]::after {
   background:transparent!important;
 }
