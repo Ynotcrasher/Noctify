@@ -9,23 +9,22 @@
     Midnight: ["#0b1020","#080b18","#131b32","#1d2942","#293d68","#91aaff","#f0f3ff","#acb9d9"],
     Emerald: ["#0c1712","#08100d","#11231b","#1a3026","#24503d","#70deb0","#eafff4","#a4cab9"]
   };
-  const defaults = {theme:"Amethyst",mode:"balanced",motion:true,glow:true,rounded:true,gradient:true,art:false,glass:true,opacity:32,blur:4,dim:25,fit:"cover",custom:false,cardOpacity:25,chromeOpacity:72,palette:null,presets:[],schema:2};
+  const defaults = {theme:"Amethyst",mode:"balanced",motion:true,glow:true,rounded:true,gradient:true,art:false,glass:true,opacity:32,blur:4,dim:25,fit:"cover",custom:false,cardOpacity:25,chromeOpacity:72,palette:null,presets:[],schema:3,leftOpacity:30,rightOpacity:30,lyricsOpacity:15};
   let state={...defaults}, overlay=null, priorFocus=null, topButton=null, wallpaper="", importing=false;
   const WALLKEY="noctify:wallpaper:v1";
-  const labels=["Фон","Боковые панели","Плеер и верхняя панель","Карточки","Градиент","Акцент","Текст","Вторичный текст"];
+  const labels=["Фон","Левая панель","Плеер и верхняя панель","Карточки","Градиент","Акцент","Текст","Вторичный текст","Центральная панель","Правая панель","Страница текста песни"];
   const validColor=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
-  const validPalette=v=>Array.isArray(v)&&v.length===8&&v.every(validColor);
-  const palette=()=>state.palette||palettes[state.theme];
+  const validPalette=v=>Array.isArray(v)&&[8,11].includes(v.length)&&v.every(validColor);
+  const expand=v=>v.length===8?[...v,v[0],v[1],v[0]]:v.slice();
+  const palette=()=>expand(state.palette||palettes[state.theme]);
   let background=null, appliedPalette="", appliedImage="", pendingFrame=0;
   const values=new Map();
   const root=document.documentElement;
   const live=document.createElement("style"); live.id="noctify-live-palette";
   const css = document.createElement("style");
-  css.id="noctify-dev10-ui";
+  css.id="noctify-dev11-ui";
   css.textContent = [
     ":root{--noct-bg:#100d16;--noct-panel:#171020;--noct-accent:#b48af0;--noct-grad:#30203f;--noct-art:none;--noct-radius:14px;--noct-transition:.18s;--noct-shadow:none}",
-    ".Root__main-view{background:var(--noct-art),radial-gradient(ellipse at 75% 0%,var(--noct-grad),var(--noct-bg) 70%) !important;background-size:cover!important;background-position:center!important}",
-    ".Root__now-playing-bar{background:var(--noct-panel)!important;border-top:1px solid var(--noct-grad)}",
     ".main-card-card{border-radius:var(--noct-radius)!important;transition:background-color var(--noct-transition) ease,box-shadow var(--noct-transition) ease!important}",
     ".main-card-card:hover{box-shadow:var(--noct-shadow)!important}",
     ".main-trackList-trackListRow{border-radius:var(--noct-radius)!important}",
@@ -57,11 +56,11 @@
         if(Object.prototype.hasOwnProperty.call(palettes,v.theme))state.theme=v.theme;
         if(["eco","balanced","quality"].includes(v.mode))state.mode=v.mode;
         for(const k of ["motion","glow","rounded","gradient","art","glass","custom"])if(typeof v[k]==="boolean")state[k]=v[k];
-        for(const [k,max] of [["opacity",100],["blur",32],["dim",90],["cardOpacity",100],["chromeOpacity",100]])if(Number.isFinite(v[k]))state[k]=Math.max(0,Math.min(max,Math.round(v[k])));
+        for(const [k,max] of [["opacity",100],["blur",32],["dim",90],["cardOpacity",100],["chromeOpacity",100],["leftOpacity",100],["rightOpacity",100],["lyricsOpacity",100]])if(Number.isFinite(v[k]))state[k]=Math.max(0,Math.min(max,Math.round(v[k])));
         if(["cover","contain","100% 100%"].includes(v.fit))state.fit=v.fit;
-        if(validPalette(v.palette))state.palette=v.palette.slice();
-        if(Array.isArray(v.presets))state.presets=v.presets.filter(p=>p&&typeof p.name==="string"&&validPalette(p.colors)).slice(0,24).map(p=>({name:p.name.slice(0,40),colors:p.colors.slice()}));
-        if(v.schema!==2){state.opacity=Math.min(state.opacity,35);state.blur=Math.min(state.blur,4);state.dim=Math.min(state.dim,30);}
+        if(validPalette(v.palette))state.palette=expand(v.palette);
+        if(Array.isArray(v.presets))state.presets=v.presets.filter(p=>p&&typeof p.name==="string"&&validPalette(p.colors)).slice(0,24).map(p=>({name:p.name.slice(0,40),colors:expand(p.colors)}));
+        if(v.schema!==3){state.opacity=Math.min(state.opacity,35);state.blur=Math.min(state.blur,4);state.dim=Math.min(state.dim,30);state.leftOpacity=Math.min(state.opacity,35);state.rightOpacity=state.leftOpacity;}
       }
     wallpaper=localStorage.getItem(WALLKEY)||"";if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(wallpaper)||wallpaper.length>1800000){wallpaper="";state.custom=false;}
     }catch(e){console.warn("Noctify settings:",e);}
@@ -74,11 +73,15 @@
   function updateGlass(){
     attr("noctifyGlass",String(state.glass));attr("noctifyWallpaper",String(state.custom&&!!wallpaper));
     const p=palette(),alpha=state.opacity/100;
-    set("--nf-glass","rgba("+rgb(p[0])+","+alpha+")");
+    set("--nf-glass","rgba("+rgb(p[8])+","+alpha+")");
+    set("--nf-left","rgba("+rgb(p[1])+","+state.leftOpacity/100+")");
+    set("--nf-right","rgba("+rgb(p[9])+","+state.rightOpacity/100+")");
+    set("--nf-lyrics","rgba("+rgb(p[10])+","+state.lyricsOpacity/100+")");
+    set("--nf-center-solid",p[8]);set("--nf-right-solid",p[9]);set("--nf-lyrics-solid",p[10]);
     set("--nf-glass-side","rgba("+rgb(p[1])+","+alpha+")");
     set("--nf-glass-card","rgba("+rgb(p[3])+","+state.cardOpacity/100+")");
     set("--nf-glass-chrome","rgba("+rgb(p[2])+","+Math.max(.45,state.chromeOpacity/100)+")");
-    const blur=state.glass&&state.mode!=="eco"&&!document.hidden?(state.mode==="balanced"?Math.min(8,state.blur):state.blur):0;
+    const blur=state.glass&&state.mode!=="eco"&&!document.hidden?(state.mode==="balanced"?Math.min(4,state.blur):state.blur):0;
     set("--nf-wall-filter",blur?"blur("+blur+"px)":"none");
     set("--nf-wall-scale",blur?"1.06":"1");
     set("--nf-dim",String(state.dim/100));set("--nf-fit",state.fit);
@@ -161,7 +164,7 @@
     priorFocus=document.activeElement;
     overlay=el("div");overlay.id="noctify-overlay";overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
     const panel=el("section","nf-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","nf-title");
-    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV10"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
+    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV11"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
     for(const [index,label] of labels.entries()){
       const row=el("label","nf-row"), group=el("div","nf-modes"),picker=el("input"),hex=el("input");
       picker.type="color";picker.dataset.color=String(index);picker.setAttribute("aria-label",label);
@@ -189,16 +192,28 @@
     const info=el("p","nf-muted");info.id="nf-wall-info";const notice=el("p","nf-muted");notice.id="nf-wall-message";notice.setAttribute("role","status");panel.append(wallRow,info,notice);
     const wallToggle=el("label","nf-row"), check=el("input");check.type="checkbox";check.dataset.option="custom";check.addEventListener("change",()=>change("custom",check.checked&&!!wallpaper));wallToggle.append(el("span","","Использовать свой фон"),check);panel.append(wallToggle);
     const fitRow=el("label","nf-row"),fit=el("select");fit.dataset.fit="true";for(const [value,label] of [["cover","Заполнить"],["contain","Вписать"],["100% 100%","Растянуть"]]){const o=el("option","",label);o.value=value;fit.append(o);}fit.addEventListener("change",()=>change("fit",fit.value));fitRow.append(el("span","","Масштабирование"),fit);panel.append(fitRow);
-    for(const [k,label,max] of [["opacity","Непрозрачность контента",100],["cardOpacity","Непрозрачность карточек",100],["chromeOpacity","Непрозрачность плеера и шапки",100],["blur","Размытие общего фона",32],["dim","Затемнение фона",90]]){
+    for(const [k,label,max] of [["opacity","Непрозрачность центра",100],["leftOpacity","Непрозрачность левой панели",100],["rightOpacity","Непрозрачность правой панели",100],["lyricsOpacity","Непрозрачность текста песни (фон)",100],["cardOpacity","Непрозрачность карточек",100],["chromeOpacity","Непрозрачность плеера и шапки",100],["blur","Размытие общего фона",32],["dim","Затемнение фона",90]]){
       const row=el("label","nf-row"),group=el("div","nf-modes"),i=el("input"),o=el("output");
       i.type="range";i.min=k==="chromeOpacity"?"45":"0";i.max=String(max);i.step="1";i.dataset.range=k;i.addEventListener("input",()=>{state[k]=Number(i.value);schedule();o.textContent=i.value+(k==="blur"?" px":"%");});i.addEventListener("change",save);group.append(i,o);row.append(el("span","",label),group);panel.append(row);
     }
     panel.append(el("h2","","Производительность"));
     const modes=el("div","nf-modes");
     for(const [v,t] of [["eco","Экономичный"],["balanced","Сбалансированный"],["quality","Качество"]]){const b=btn(t,()=>change("mode",v));b.dataset.mode=v;modes.append(b);}
-    panel.append(modes,el("p","nf-muted","Экономичный режим отключает дополнительные эффекты Noctify. Эффекты также приостанавливаются, когда страница скрыта. Сбалансированный режим размывает только общий фон (до 8 px), без размытия каждой панели. Экономичный — без фильтра; качество — до 32 px и свечение."));
+    panel.append(modes,el("p","nf-muted","Экономичный режим отключает дополнительные эффекты Noctify. Эффекты также приостанавливаются, когда страница скрыта. Сбалансированный режим размывает только общий фон (до 4 px), без размытия каждой панели. Экономичный — без фильтра; качество — до 32 px и свечение."));
     const foot=el("div","nf-foot");foot.append(el("span","nf-muted","Guardian: проверка при запуске через ярлык Noctify"),btn("Сбросить",()=>{state={...defaults,presets:state.presets};save();apply();refresh();}));panel.append(foot);
     overlay.append(panel);document.body.append(overlay);refresh();document.addEventListener("keydown",keyHandler,true);x.focus();
+  }
+  const lyricSelector='.lyrics-lyricsContainer-LyricsContainer,.lyrics-lyrics-container,.lyrics-lyricsContainer-LyricsBackground,[data-testid="lyrics-page"],[data-testid="lyrics-container"],[data-testid="lyrics-content"]';
+  let routeTimer=0;
+  function detectPage(){
+    const pathname=window.Spicetify?.Platform?.History?.location?.pathname||"";
+    const main=document.querySelector(".Root__main-view");
+    const isLyrics=/\/lyrics(?:\/|$)/i.test(pathname)||!!main?.querySelector(lyricSelector);
+    attr("noctifyLyrics",String(isLyrics));
+  }
+  function routeChanged(){
+    clearTimeout(routeTimer);detectPage();
+    routeTimer=setTimeout(detectPage,450);
   }
   function init(attempt=0){
     const s=window.Spicetify;
@@ -208,7 +223,9 @@
     const icon='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20.7 14.3A9 9 0 0 1 9.7 3.3 9 9 0 1 0 20.7 14.3Z"/><path d="M17 2l1.2 3.8L22 7l-3.8 1.2L17 12l-1.2-3.8L12 7l3.8-1.2z"/></svg>';
     try{topButton=new s.Topbar.Button("Noctify",icon,open);}catch(e){console.warn("Noctify topbar:",e);const fallback=btn("Noctify",open);fallback.style.cssText="position:fixed;right:20px;top:70px;z-index:10000;background:#171020;color:#eee9fa;padding:8px;border-radius:10px";document.body.append(fallback);}
     try{if(s.Menu?.Item)new s.Menu.Item("Noctify — настройки",false,open).register();}catch(e){console.warn("Noctify menu:",e);}
-    s.Player.addEventListener("songchange",updateArt);
+    s.Player.addEventListener("songchange",()=>{updateArt();routeChanged();});
+    try{s.Platform?.History?.listen(routeChanged);}catch(e){console.warn("Noctify navigation",e);}
+    routeChanged();
     document.addEventListener("visibilitychange",apply);
   }
   init();
