@@ -210,3 +210,26 @@ html[data-noctify-theme] .Root__cinema-view :is(.main-lyricsCinema-container,.ma
 html[data-noctify-theme] .Root__cinema-view .lyrics-lyricsContent-active {color:var(--noct-fg)!important;}
 html[data-noctify-theme] .Root__cinema-view .lyrics-lyricsContent-previous {color:var(--noct-muted)!important;}
 html[data-noctify-theme] .Root__cinema-view .lyrics-lyricsContent-upcoming {color:var(--noct-muted)!important;}
+
+/* DEV11.3: paint wallpaper directly inside the cinema surface. No live blur
+   or additional background element is required for this screen. */
+html[data-noctify-glass="true"] .Root__cinema-view {
+  background-color:var(--nf-lyrics-solid)!important;
+  background-image:linear-gradient(var(--nf-lyrics),var(--nf-lyrics)),linear-gradient(rgb(0 0 0 / var(--nf-dim,.25)),rgb(0 0 0 / var(--nf-dim,.25))),var(--nf-cinema-image,none)!important;
+  background-size:100% 100%,100% 100%,var(--nf-fit,cover)!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important;
+  --lyrics-color-background:transparent!important;
+  --lyrics-background-color:transparent!important;
+}
+html[data-noctify-glass="true"] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.main-lyricsCinema-lyricsCinemaVisible,.lyrics-lyrics-background,.lyrics-lyrics-container,.lyrics-lyrics-contentContainer,.lyrics-lyrics-contentWrapper,[data-testid="lyrics-page"],[data-testid="lyrics-container"],[data-testid="lyrics-content"],[style*="--lyrics-color-background"],[style*="--lyrics-background-color"]) ,
+html[data-noctify-glass="true"] .Root__cinema-view :is(div,section,main):has(:is(.lyrics-lyricsContent-lyric,[data-testid="lyrics-line"],[data-testid="lyrics-content"],[style*="--lyrics-color-background"])):not(:is(.lyrics-lyricsContent-lyric,[data-testid="lyrics-line"],[data-testid="lyrics-npv-section"])) {
+  background-color:transparent!important;
+  background-image:none!important;
+  --lyrics-color-background:transparent!important;
+  --lyrics-background-color:transparent!important;
+}
+html[data-noctify-glass="true"] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.lyrics-lyrics-background,[style*="--lyrics-color-background"],[style*="--lyrics-background-color"])::before,
+html[data-noctify-glass="true"] .Root__cinema-view :is(.main-lyricsCinema-container,.main-lyricsCinema-content,.lyrics-lyrics-background,[style*="--lyrics-color-background"],[style*="--lyrics-background-color"])::after {
+  background:transparent!important;
+}
