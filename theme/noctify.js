@@ -165,7 +165,7 @@
     priorFocus=document.activeElement;
     overlay=el("div");overlay.id="noctify-overlay";overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
     const panel=el("section","nf-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","nf-title");
-    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV11.4"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
+    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV11.5"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
     for(const [index,label] of labels.entries()){
       const row=el("label","nf-row"), group=el("div","nf-modes"),picker=el("input"),hex=el("input");
       picker.type="color";picker.dataset.color=String(index);picker.setAttribute("aria-label",label);
@@ -201,7 +201,7 @@
     const modes=el("div","nf-modes");
     for(const [v,t] of [["eco","Экономичный"],["balanced","Сбалансированный"],["quality","Качество"]]){const b=btn(t,()=>change("mode",v));b.dataset.mode=v;modes.append(b);}
     panel.append(modes,el("p","nf-muted","Экономичный режим отключает дополнительные эффекты Noctify. Эффекты также приостанавливаются, когда страница скрыта. Сбалансированный режим размывает только общий фон (до 4 px), без размытия каждой панели. Экономичный — без фильтра; качество — до 32 px и свечение."));
-    const foot=el("div","nf-foot");foot.append(el("span","nf-muted","Guardian: проверка при запуске через ярлык Noctify"),btn("Сбросить",()=>{state={...defaults,presets:state.presets};save();apply();refresh();}));panel.append(foot);
+    const foot=el("div","nf-foot");foot.append(el("span","nf-muted","Guardian: проверка при запуске через ярлык Noctify"),btn("Сбросить",()=>{state={...defaults,presets:state.presets};save();apply();refresh();}));panel.append(foot,btn("Скачать диагностику Cinema",exportCinema));
     overlay.append(panel);document.body.append(overlay);refresh();document.addEventListener("keydown",keyHandler,true);x.focus();
   }
   const lyricSelector='.lyrics-lyricsContainer-LyricsContainer,.lyrics-lyrics-container,.lyrics-lyricsContainer-LyricsBackground,[data-testid="lyrics-page"],[data-testid="lyrics-container"],[data-testid="lyrics-content"]';
@@ -220,28 +220,38 @@
   let cinema=null, cinemaFrame=0, cinemaObserver=null, shellObserver=null;
   const cinemaSelector='.Root__cinema-view,.main-lyricsCinema-container';
   const excludedCinema='button,[role="button"],[role="toolbar"],[data-testid="lyrics-npv-section"],.lyrics-lyricsContent-lyric,[data-testid="lyrics-line"],video,canvas';
-  function markCinema(){
-    cinemaFrame=0;
+  // Inspect only the cinema surface. No track text, account data or image URLs in reports.
+  const cinemaReports=[];
+  let settleTimers=[], observedShells=new Set();
+  function cinemaSnapshot(reason){
     if(!cinema?.isConnected)return;
-    const bounds=cinema.getBoundingClientRect();
-    if(bounds.width<100||bounds.height<100)return;
-    const queue=Array.from(cinema.children).map(n=>[n,1]);
-    let count=0;
-    for(let i=0;i<queue.length&&count<100;i++){
-      const [n,depth]=queue[i];count++;
-      if(!n.matches('div,section,main,article')||n.matches(excludedCinema))continue;
-      const r=n.getBoundingClientRect();
-      if(r.width>=bounds.width*.65&&r.height>=bounds.height*.45){
-        if(!n.hasAttribute('data-nf-cinema-shell'))n.setAttribute('data-nf-cinema-shell','');
-        if(depth<6)for(const child of n.children)queue.push([child,depth+1]);
-      }
-    }
+    const rect=cinema.getBoundingClientRect();if(rect.width<100||rect.height<100)return;
+    const stack=new Set([cinema]);
+    for(const x of [.12,.5,.88])for(const y of [.18,.5,.82])for(const n of document.elementsFromPoint(rect.left+rect.width*x,rect.top+rect.height*y))if(cinema.contains(n))stack.add(n);
+    const layers=Array.from(stack).slice(0,45).map(n=>{const c=getComputedStyle(n),b=getComputedStyle(n,'::before'),a=getComputedStyle(n,'::after'),r=n.getBoundingClientRect();return {tag:n.tagName,classes:Array.from(n.classList).slice(0,8),testId:n.getAttribute('data-testid'),box:[Math.round(r.width),Math.round(r.height)],bg:c.backgroundColor,image:c.backgroundImage!=='none',before:b.backgroundColor,after:a.backgroundColor,transition:c.transitionProperty,marked:n.hasAttribute('data-nf-cinema-shell')};});
+    cinemaReports.push({reason,at:new Date().toISOString(),wallpaper:!!(state.custom&&wallpaper),glass:state.glass,lyricsOpacity:state.lyricsOpacity,dim:state.dim,layers});if(cinemaReports.length>8)cinemaReports.shift();
   }
-  function scheduleCinema(){if(!cinemaFrame)cinemaFrame=requestAnimationFrame(markCinema);}
+  function exportCinema(){
+    cinemaSnapshot('manual');const blob=new Blob([JSON.stringify({version:'DEV11.5',snapshots:cinemaReports},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='Noctify-Cinema-Diagnostics.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function scanCinema(reason){
+    cinemaFrame=0;if(!cinema?.isConnected||!state.glass)return;
+    const bounds=cinema.getBoundingClientRect();if(bounds.width<100||bounds.height<100)return;
+    const candidates=new Set();
+    const consider=n=>{if(n===cinema||!cinema.contains(n)||!n.matches('div,section,main,article')||n.closest(excludedCinema))return;const r=n.getBoundingClientRect();if(r.width>=bounds.width*.55&&r.height>=bounds.height*.35)candidates.add(n);};
+    for(const x of [.12,.5,.88])for(const y of [.15,.5,.85])for(const n of document.elementsFromPoint(bounds.left+bounds.width*x,bounds.top+bounds.height*y))for(let p=n;p&&p!==cinema&&cinema.contains(p);p=p.parentElement)consider(p);
+    // Include pointer-events:none backgrounds, even before any lyric lines exist.
+    const q=Array.from(cinema.children).map(n=>[n,1]);for(let i=0;i<q.length&&i<180;i++){const [n,d]=q[i];consider(n);if(d<8&&!n.matches(excludedCinema))for(const ch of n.children)q.push([ch,d+1]);}
+    for(const n of candidates){if(!n.hasAttribute('data-nf-cinema-shell'))n.setAttribute('data-nf-cinema-shell','');if(!observedShells.has(n)){observedShells.add(n);styleObserver.observe(n,{attributes:true,attributeFilter:['style','class']});}}
+    if(reason)cinemaSnapshot(reason);
+  }
+  let styleObserver=new MutationObserver(()=>scheduleCinema());
+  function scheduleCinema(){if(!cinemaFrame)cinemaFrame=requestAnimationFrame(()=>scanCinema());}
+  function settleCinema(){for(const t of settleTimers)clearTimeout(t);settleTimers=[];if(!cinema)return;cinemaSnapshot('mount-before');scanCinema('mount-after');for(const ms of [120,600,1800])settleTimers.push(setTimeout(()=>scanCinema('settle-'+ms),ms));}
   function bindCinema(){
     const next=document.querySelector('.Root__cinema-view')||document.querySelector('.main-lyricsCinema-container');
     if(next!==cinema){
-      cinemaObserver?.disconnect();cinema=next;
+      cinemaObserver?.disconnect();styleObserver.disconnect();observedShells.clear();for(const t of settleTimers)clearTimeout(t);settleTimers=[];cinema=next;
       if(cinema){
         cinemaObserver=new MutationObserver(records=>{
           for(const m of records){
@@ -251,6 +261,7 @@
           }
         });
         cinemaObserver.observe(cinema,{childList:true,subtree:true});
+        settleCinema();
       }
     }
     if(cinema)scheduleCinema();
