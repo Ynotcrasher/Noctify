@@ -9,13 +9,19 @@
     Midnight: ["#0b1020","#080b18","#131b32","#1d2942","#293d68","#91aaff","#f0f3ff","#acb9d9"],
     Emerald: ["#0c1712","#08100d","#11231b","#1a3026","#24503d","#70deb0","#eafff4","#a4cab9"]
   };
-  const defaults = {theme:"Amethyst",mode:"balanced",motion:true,glow:true,rounded:true,gradient:true,art:false,glass:true,opacity:55,blur:16,dim:35,fit:"cover",custom:false};
+  const defaults = {theme:"Amethyst",mode:"balanced",motion:true,glow:true,rounded:true,gradient:true,art:false,glass:true,opacity:32,blur:4,dim:25,fit:"cover",custom:false,cardOpacity:25,chromeOpacity:72,palette:null,presets:[],schema:2};
   let state={...defaults}, overlay=null, priorFocus=null, topButton=null, wallpaper="", importing=false;
   const WALLKEY="noctify:wallpaper:v1";
+  const labels=["Фон","Боковые панели","Плеер и верхняя панель","Карточки","Градиент","Акцент","Текст","Вторичный текст"];
+  const validColor=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
+  const validPalette=v=>Array.isArray(v)&&v.length===8&&v.every(validColor);
+  const palette=()=>state.palette||palettes[state.theme];
+  let background=null, appliedPalette="", pendingFrame=0;
+  const values=new Map();
   const root=document.documentElement;
   const live=document.createElement("style"); live.id="noctify-live-palette";
   const css = document.createElement("style");
-  css.id="noctify-dev09-ui";
+  css.id="noctify-dev10-ui";
   css.textContent = [
     ":root{--noct-bg:#100d16;--noct-panel:#171020;--noct-accent:#b48af0;--noct-grad:#30203f;--noct-art:none;--noct-radius:14px;--noct-transition:.18s;--noct-shadow:none}",
     ".Root__main-view{background:var(--noct-art),radial-gradient(ellipse at 75% 0%,var(--noct-grad),var(--noct-bg) 70%) !important;background-size:cover!important;background-position:center!important}",
@@ -51,48 +57,61 @@
         if(Object.prototype.hasOwnProperty.call(palettes,v.theme))state.theme=v.theme;
         if(["eco","balanced","quality"].includes(v.mode))state.mode=v.mode;
         for(const k of ["motion","glow","rounded","gradient","art","glass","custom"])if(typeof v[k]==="boolean")state[k]=v[k];
-        for(const [k,max] of [["opacity",100],["blur",32],["dim",90]])if(Number.isFinite(v[k]))state[k]=Math.max(0,Math.min(max,Math.round(v[k])));
+        for(const [k,max] of [["opacity",100],["blur",32],["dim",90],["cardOpacity",100],["chromeOpacity",100]])if(Number.isFinite(v[k]))state[k]=Math.max(0,Math.min(max,Math.round(v[k])));
         if(["cover","contain","100% 100%"].includes(v.fit))state.fit=v.fit;
+        if(validPalette(v.palette))state.palette=v.palette.slice();
+        if(Array.isArray(v.presets))state.presets=v.presets.filter(p=>p&&typeof p.name==="string"&&validPalette(p.colors)).slice(0,24).map(p=>({name:p.name.slice(0,40),colors:p.colors.slice()}));
+        if(v.schema!==2){state.opacity=Math.min(state.opacity,35);state.blur=Math.min(state.blur,4);state.dim=Math.min(state.dim,30);}
       }
     wallpaper=localStorage.getItem(WALLKEY)||"";if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(wallpaper)||wallpaper.length>1800000){wallpaper="";state.custom=false;}
     }catch(e){console.warn("Noctify settings:",e);}
   }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){console.warn("Noctify save:",e);}}
   function rgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(",");}
-  function set(k,v){root.style.setProperty(k,v,"important");}
+  function set(k,v){if(values.get(k)===v)return;values.set(k,v);root.style.setProperty(k,v,"important");}
+  function attr(k,v){if(root.dataset[k]!==v)root.dataset[k]=v;}
+  function schedule(){if(!pendingFrame)pendingFrame=requestAnimationFrame(()=>{pendingFrame=0;apply();});}
   function updateGlass(){
-    root.dataset.noctifyGlass=String(state.glass);root.dataset.noctifyWallpaper=String(state.custom&&!!wallpaper);
-    const p=palettes[state.theme],alpha=state.opacity/100;
-    set("--nf-glass","rgba("+rgb(p[0])+","+alpha+")");set("--nf-glass-side","rgba("+rgb(p[1])+","+alpha+")");set("--nf-glass-card","rgba("+rgb(p[3])+","+Math.min(.9,alpha*.75)+")");
-    set("--nf-blur",state.glass&&state.mode!=="eco"&&!document.hidden?String(state.mode==="balanced"?Math.min(12,state.blur):state.blur)+"px":"0px");
-    set("--nf-wall",state.custom&&wallpaper?'url("'+wallpaper+'")':"none");set("--nf-dim",String(state.dim/100));set("--nf-fit",state.fit);
+    attr("noctifyGlass",String(state.glass));attr("noctifyWallpaper",String(state.custom&&!!wallpaper));
+    const p=palette(),alpha=state.opacity/100;
+    set("--nf-glass","rgba("+rgb(p[0])+","+alpha+")");
+    set("--nf-glass-side","rgba("+rgb(p[1])+","+alpha+")");
+    set("--nf-glass-card","rgba("+rgb(p[3])+","+state.cardOpacity/100+")");
+    set("--nf-glass-chrome","rgba("+rgb(p[2])+","+Math.max(.45,state.chromeOpacity/100)+")");
+    const blur=state.glass&&state.mode!=="eco"&&!document.hidden?(state.mode==="balanced"?Math.min(8,state.blur):state.blur):0;
+    set("--nf-wall-filter",blur?"blur("+blur+"px)":"none");
+    set("--nf-wall-scale",blur?"1.06":"1");
+    set("--nf-dim",String(state.dim/100));set("--nf-fit",state.fit);
+    attr("noctifyMode",state.mode);attr("noctifyHidden",String(document.hidden));
   }
   function updateArt(){
-    set("--noct-art","none");
-    if(state.custom&&wallpaper||!state.art||state.mode==="eco"||document.hidden)return;
-    const m=window.Spicetify?.Player?.data?.item?.metadata;
-    let u=m?.image_xlarge_url||m?.image_large_url||m?.image_url;
-    if(typeof u!=="string")return;
-    if(/^spotify:image:[a-f0-9]+$/i.test(u))u="https://i.scdn.co/image/"+u.split(":").pop();
-    try{
-      const url=new URL(u);
-      if(url.protocol!=="https:"||url.hostname!=="i.scdn.co"||!/^[a-zA-Z0-9/_-]+$/.test(url.pathname))return;
-      set("--noct-art",'linear-gradient('+palettes[state.theme][0]+'aa,'+palettes[state.theme][0]+'df),url("'+url.origin+url.pathname+'")');
-    }catch{}
+    let image="none";
+    if(state.custom&&wallpaper)image='url("'+wallpaper+'")';
+    else if(state.art&&state.mode!=="eco"&&!document.hidden){
+      const m=window.Spicetify?.Player?.data?.item?.metadata;
+      let u=m?.image_xlarge_url||m?.image_large_url||m?.image_url;
+      if(typeof u==="string"){
+        if(/^spotify:image:[a-f0-9]+$/i.test(u))u="https://i.scdn.co/image/"+u.split(":").pop();
+        try{const url=new URL(u);if(url.protocol==="https:"&&url.hostname==="i.scdn.co"&&/^[a-zA-Z0-9/_-]+$/.test(url.pathname))image='url("'+url.origin+url.pathname+'")';}catch{}
+      }
+    }
+    if(background&&background.style.backgroundImage!==image)background.style.backgroundImage=image;
+    attr("noctifyHasImage",String(image!=="none"));
   }
   function apply(){
-    const [bg,side,bar,card,grad,accent,fg,muted]=palettes[state.theme];
+    const [bg,side,bar,card,grad,accent,fg,muted]=palette();
     const colors={main:bg,sidebar:side,player:bar,card,shadow:side,"selected-row":accent,button:accent,"button-active":accent,"button-disabled":grad,"tab-active":grad,notification:grad,"notification-error":"#b54b72",misc:muted,text:fg,subtext:muted};
     for(const [k,v] of Object.entries(colors)){set("--spice-"+k,v);set("--spice-rgb-"+k,rgb(v));}
     set("--noct-bg",bg);set("--noct-panel",bar);set("--noct-accent",accent);
     set("--noct-side",side);set("--noct-card",card);set("--noct-fg",fg);set("--noct-muted",muted);
     const vars=Object.entries(colors).map(([k,v])=>"--spice-"+k+":"+v+"!important;--spice-rgb-"+k+":"+rgb(v)+"!important;").join("");
-    live.textContent="html,body,#main,.Root,.encore-dark-theme,.encore-dark-theme .encore-base-set,.encore-dark-theme .encore-bright-accent-set{"+vars+"--background-base:"+bg+"!important;--background-highlight:"+card+"!important;--background-elevated-base:"+card+"!important;--background-elevated-highlight:"+grad+"!important;--text-base:"+fg+"!important;--text-subdued:"+muted+"!important;--text-bright-accent:"+accent+"!important;--essential-bright-accent:"+accent+"!important;}";
-    root.dataset.noctifyTheme=state.theme;
+    const paletteKey=palette().join(",");
+    if(appliedPalette!==paletteKey){appliedPalette=paletteKey;live.textContent="html,body,#main,.Root,.encore-dark-theme,.encore-dark-theme .encore-base-set,.encore-dark-theme .encore-bright-accent-set{"+vars+"--background-base:"+bg+"!important;--background-highlight:"+card+"!important;--background-elevated-base:"+card+"!important;--background-elevated-highlight:"+grad+"!important;--text-base:"+fg+"!important;--text-subdued:"+muted+"!important;--text-bright-accent:"+accent+"!important;--essential-bright-accent:"+accent+"!important;}";}
+    attr("noctifyTheme",state.theme);
     set("--noct-grad",state.gradient?grad:bg);
     set("--noct-radius",state.rounded?"14px":"0px");
     set("--noct-transition",state.motion&&state.mode!=="eco"&&!document.hidden?".18s":"0s");
-    set("--noct-shadow",state.glow&&state.mode!=="eco"&&!document.hidden?"0 4px 16px "+accent+"33":"none");
+    set("--noct-shadow",state.glow&&state.mode==="quality"&&!document.hidden?"0 4px 16px "+accent+"33":"none");
     updateGlass();updateArt();
   }
   function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
@@ -110,6 +129,7 @@
   }
   function refresh(){
     if(!overlay)return;
+    for(const i of overlay.querySelectorAll("[data-color]")){i.value=palette()[Number(i.dataset.color)];const h=i.parentElement.querySelector("input[data-hex]");if(h&&h!==document.activeElement)h.value=i.value.toUpperCase();}
     for(const b of overlay.querySelectorAll("[data-theme]"))b.setAttribute("aria-pressed",String(b.dataset.theme===state.theme));
     for(const b of overlay.querySelectorAll("[data-mode]"))b.setAttribute("aria-pressed",String(b.dataset.mode===state.mode));
     for(const i of overlay.querySelectorAll("[data-range]")){i.value=state[i.dataset.range];i.disabled=i.dataset.range==="blur"&&state.mode==="eco";const o=i.parentElement.querySelector("output");if(o)o.textContent=i.value+(i.dataset.range==="blur"?" px":"%");}
@@ -128,7 +148,7 @@
       const scale=Math.min(1,1920/img.naturalWidth,1080/img.naturalHeight);
       const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
       const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)throw Error("Canvas недоступен");
-      ctx.fillStyle=palettes[state.theme][0];ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      ctx.fillStyle=palette()[0];ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
       let result=canvas.toDataURL("image/jpeg",.86);if(result.length>1800000)result=canvas.toDataURL("image/jpeg",.65);if(result.length>1800000)throw Error("Фон слишком большой");
       localStorage.setItem(WALLKEY,result);wallpaper=result;state.custom=true;save();apply();
       wallNotice("Фон установлен.");
@@ -141,14 +161,25 @@
     priorFocus=document.activeElement;
     overlay=el("div");overlay.id="noctify-overlay";overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
     const panel=el("section","nf-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","nf-title");
-    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV09"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Оформление"));
-    const grid=el("div","nf-grid");
-    for(const [name,p] of Object.entries(palettes)){
-      const b=btn("",()=>change("theme",name));b.dataset.theme=name;const sw=el("div","nf-swatch");sw.style.background="linear-gradient(135deg,"+p[0]+","+p[4]+")";
-      for(const height of [12,22,15,27]){const i=el("i");i.style.height=height+"px";i.style.background=p[5];sw.append(i);}
-      b.append(sw,el("span","",name));grid.append(b);
+    const head=el("div","nf-head"), title=el("div"), h=el("h1","","Noctify");h.id="nf-title";title.append(h,el("div","nf-muted","WHY NOT? / DEV10"));const x=btn("Закрыть",close);head.append(title,x);panel.append(head,el("h2","","Палитра цветов"));
+    for(const [index,label] of labels.entries()){
+      const row=el("label","nf-row"), group=el("div","nf-modes"),picker=el("input"),hex=el("input");
+      picker.type="color";picker.dataset.color=String(index);picker.setAttribute("aria-label",label);
+      hex.type="text";hex.maxLength=7;hex.size=8;hex.dataset.hex=String(index);hex.setAttribute("aria-label",label+" HEX");
+      const update=v=>{const colors=palette().slice();colors[index]=v;state.palette=colors;};
+      picker.addEventListener("input",()=>{update(picker.value);hex.value=picker.value.toUpperCase();schedule();});
+      picker.addEventListener("change",save);
+      hex.addEventListener("change",()=>{let v=hex.value.trim();if(!v.startsWith("#"))v="#"+v;if(validColor(v)){update(v.toLowerCase());save();apply();}hex.value=palette()[index].toUpperCase();picker.value=palette()[index];});
+      hex.value=palette()[index].toUpperCase();group.append(picker,hex);row.append(el("span","",label),group);panel.append(row);
     }
-    panel.append(grid,el("h2","","Визуальные эффекты"));
+    panel.append(el("h2","","Шаблоны и сохранённые палитры"));
+    const choose=el("select"), nameInput=el("input");nameInput.type="text";nameInput.maxLength=40;nameInput.placeholder="Название палитры";
+    function fillChoices(){choose.replaceChildren();for(const n of Object.keys(palettes)){const o=el("option","",n);o.value="b:"+n;choose.append(o);}state.presets.forEach((p,i)=>{const o=el("option","","★ "+p.name);o.value="u:"+i;choose.append(o);});}
+    fillChoices();
+    const presetsRow=el("div","nf-modes");
+    presetsRow.append(choose,btn("Применить",()=>{const v=choose.value;if(v.startsWith("b:")){state.theme=v.slice(2);state.palette=null;}else{const p=state.presets[Number(v.slice(2))];if(p)state.palette=p.colors.slice();}save();apply();refresh();}),btn("Удалить",()=>{if(!choose.value.startsWith("u:"))return;state.presets=state.presets.filter((_,i)=>i!==Number(choose.value.slice(2)));save();fillChoices();}));
+    const saveRow=el("div","nf-modes");saveRow.append(nameInput,btn("Сохранить палитру",()=>{const name=nameInput.value.trim();if(!name)return;const p={name,colors:palette().slice()};const index=state.presets.findIndex(x=>x.name===name);if(index>=0)state.presets[index]=p;else if(state.presets.length<24)state.presets.push(p);else{wallNotice("Лимит: 24 палитры");return;}save();fillChoices();choose.value="u:"+state.presets.findIndex(x=>x.name===name);nameInput.value="";}));
+    panel.append(presetsRow,saveRow,el("h2","","Визуальные эффекты"));
     for(const [k,label] of [["glass","Матовое стекло"],["gradient","Градиент фона"],["motion","Плавные анимации"],["glow","Свечение карточек"],["rounded","Скругление карточек"],["art","Фон из обложки трека (эксперимент)"]]){
       const row=el("label","nf-row");const i=el("input");i.type="checkbox";i.dataset.option=k;i.addEventListener("change",()=>change(k,i.checked));row.append(el("span","",label),i);panel.append(row);
     }
@@ -158,22 +189,22 @@
     const info=el("p","nf-muted");info.id="nf-wall-info";const notice=el("p","nf-muted");notice.id="nf-wall-message";notice.setAttribute("role","status");panel.append(wallRow,info,notice);
     const wallToggle=el("label","nf-row"), check=el("input");check.type="checkbox";check.dataset.option="custom";check.addEventListener("change",()=>change("custom",check.checked&&!!wallpaper));wallToggle.append(el("span","","Использовать свой фон"),check);panel.append(wallToggle);
     const fitRow=el("label","nf-row"),fit=el("select");fit.dataset.fit="true";for(const [value,label] of [["cover","Заполнить"],["contain","Вписать"],["100% 100%","Растянуть"]]){const o=el("option","",label);o.value=value;fit.append(o);}fit.addEventListener("change",()=>change("fit",fit.value));fitRow.append(el("span","","Масштабирование"),fit);panel.append(fitRow);
-    for(const [k,label,max] of [["opacity","Непрозрачность панелей",100],["blur","Размытие стекла",32],["dim","Затемнение фона",90]]){
+    for(const [k,label,max] of [["opacity","Непрозрачность контента",100],["cardOpacity","Непрозрачность карточек",100],["chromeOpacity","Непрозрачность плеера и шапки",100],["blur","Размытие общего фона",32],["dim","Затемнение фона",90]]){
       const row=el("label","nf-row"),group=el("div","nf-modes"),i=el("input"),o=el("output");
-      i.type="range";i.min="0";i.max=String(max);i.step="1";i.dataset.range=k;i.addEventListener("input",()=>{state[k]=Number(i.value);apply();o.textContent=i.value+(k==="blur"?" px":"%");});i.addEventListener("change",save);group.append(i,o);row.append(el("span","",label),group);panel.append(row);
+      i.type="range";i.min="0";i.max=String(max);i.step="1";i.dataset.range=k;i.addEventListener("input",()=>{state[k]=Number(i.value);schedule();o.textContent=i.value+(k==="blur"?" px":"%");});i.addEventListener("change",save);group.append(i,o);row.append(el("span","",label),group);panel.append(row);
     }
     panel.append(el("h2","","Производительность"));
     const modes=el("div","nf-modes");
     for(const [v,t] of [["eco","Экономичный"],["balanced","Сбалансированный"],["quality","Качество"]]){const b=btn(t,()=>change("mode",v));b.dataset.mode=v;modes.append(b);}
-    panel.append(modes,el("p","nf-muted","Экономичный режим отключает дополнительные эффекты Noctify. Эффекты также приостанавливаются, когда страница скрыта. Сбалансированный режим ограничивает размытие 12 px; режим качества позволяет до 32 px."));
-    const foot=el("div","nf-foot");foot.append(el("span","nf-muted","Guardian: проверка при запуске через ярлык Noctify"),btn("Сбросить",()=>{state={...defaults};save();apply();refresh();}));panel.append(foot);
+    panel.append(modes,el("p","nf-muted","Экономичный режим отключает дополнительные эффекты Noctify. Эффекты также приостанавливаются, когда страница скрыта. Сбалансированный режим размывает только общий фон (до 8 px), без размытия каждой панели. Экономичный — без фильтра; качество — до 32 px и свечение."));
+    const foot=el("div","nf-foot");foot.append(el("span","nf-muted","Guardian: проверка при запуске через ярлык Noctify"),btn("Сбросить",()=>{state={...defaults,presets:state.presets};save();apply();refresh();}));panel.append(foot);
     overlay.append(panel);document.body.append(overlay);refresh();document.addEventListener("keydown",keyHandler,true);x.focus();
   }
   function init(attempt=0){
     const s=window.Spicetify;
     if(!s?.Player||!s?.Topbar?.Button||!document.body){if(attempt<120)setTimeout(()=>init(attempt+1),250);else console.warn("Noctify: Spicetify unavailable");return;}
     if(document.getElementById(css.id))return;
-    document.head.append(css,live);load();apply();
+    document.head.append(css,live);background=el("div");background.id="noctify-wall-layer";background.setAttribute("aria-hidden","true");document.body.prepend(background);load();apply();
     const icon='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20.7 14.3A9 9 0 0 1 9.7 3.3 9 9 0 1 0 20.7 14.3Z"/><path d="M17 2l1.2 3.8L22 7l-3.8 1.2L17 12l-1.2-3.8L12 7l3.8-1.2z"/></svg>';
     try{topButton=new s.Topbar.Button("Noctify",icon,open);}catch(e){console.warn("Noctify topbar:",e);const fallback=btn("Noctify",open);fallback.style.cssText="position:fixed;right:20px;top:70px;z-index:10000;background:#171020;color:#eee9fa;padding:8px;border-radius:10px";document.body.append(fallback);}
     try{if(s.Menu?.Item)new s.Menu.Item("Noctify — настройки",false,open).register();}catch(e){console.warn("Noctify menu:",e);}
