@@ -1,4 +1,23 @@
-# Noctify
+<div align="center">
+
+# ☾ Noctify
+
+**WHY NOT?**
+
+Your Spotify. Your colors. Your visual style.
+
+[![Release](https://img.shields.io/github/v/release/Ynotcrasher/Noctify?style=flat-square&color=8b5cf6)](https://github.com/Ynotcrasher/Noctify/releases/latest)
+![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-555555?style=flat-square)
+[![Build](https://github.com/Ynotcrasher/Noctify/actions/workflows/build.yml/badge.svg)](https://github.com/Ynotcrasher/Noctify/actions/workflows/build.yml)
+[![Downloads](https://img.shields.io/github/downloads/Ynotcrasher/Noctify/total?style=flat-square&color=8b5cf6)](https://github.com/Ynotcrasher/Noctify/releases)
+
+**English** · [Русский](README.ru.md)
+
+[**Download Noctify.exe**](https://github.com/Ynotcrasher/Noctify/releases/latest/download/Noctify.exe) · [All releases](https://github.com/Ynotcrasher/Noctify/releases)
+
+<img src="docs/screenshots/playlist.webp" alt="Noctify glass interface with a custom wallpaper" width="100%">
+
+</div>
 
 **A customizable visual layer for Spotify on Windows.** Part of the Why Not? project.
 
@@ -13,6 +32,30 @@ Noctify extends the official desktop Spotify client using [Spicetify](https://gi
 - Dynamic Island at the top of the screen: automatic hiding, hover reveal, two-second expansion delay and smooth transitions.
 - Lightweight rendering modes; no second streaming engine.
 - Repair and restore shortcuts for recovering from Spotify updates.
+
+## Screenshots
+
+### Glass interface and lyrics
+
+Custom wallpaper, independent panel opacity and a personalized lyrics view.
+
+<img src="docs/screenshots/lyrics.webp" alt="Lyrics view with a custom wallpaper" width="100%">
+
+### Mini-player and Dynamic Island
+
+A compact floating player with playback controls, progress and the current lyric line when available. Dynamic Island hides automatically and expands when the pointer hovers near the top edge of the screen.
+
+<p align="center"><img src="docs/screenshots/mini-player.webp" alt="Compact floating mini-player" width="284"></p>
+
+### Appearance editor
+
+Customize colors, saved palettes, visual effects, opacity, blur and performance.
+
+| Palette | Visual effects | Wallpaper and performance |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/palette.webp" alt="Palette editor" width="300"> | <img src="docs/screenshots/effects.webp" alt="Visual effects" width="300"> | <img src="docs/screenshots/performance.webp" alt="Wallpaper and performance settings" width="300"> |
+
+*Actual user screenshots from a pre-release build; one image retains the DEV16.3 label. The wallpaper and music artwork illustrate customization and are not bundled theme assets.*
 
 ## Install (Windows 10/11 x64)
 
